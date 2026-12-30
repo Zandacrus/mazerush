@@ -85,6 +85,8 @@ Everything else follows `game-mechanics.md` sections 1–7.
 | 8.10 Raptorbot | All teleporters are off while at least one Raptorbot is chasing (including the 2 s after losing sight), and back on when none is |
 | Detection boxes | Always odd × odd with the monster on the centre tile. Even sizes are rounded up: Rhino 17 × 11, Wild Sniffer / Spook / Undead 9 × 7, Goblin / Raptorbot 11 × 9 |
 | Hotbar border | The border image is dark, so it is exported as a white shape and coloured in code: dark normally, white whenever the vision circle is smaller than the full screen, so it stays readable on black |
+| Counter (new, user request) | Bar at the top: factories left in total, living monsters per type. The factory pictures look too similar when small to count them per type |
+| Factory hints (new, user request) | Round signs with a tip point to every factory out of sight, in a straight line, not along the maze. The nearest is larger and golden. They stay visible while an Undead limits vision |
 | 8.8 Bomb | A short flash shows the 3 × 3 tiles it hits; if it decides the game, the end screen waits for it |
 | 8.11 Level 4 Spook factory | Blocks the tiles it really stands on |
 | 8.14 Level 4 safe zone | Starts right below the Wild Sniffer factory, so that factory works |

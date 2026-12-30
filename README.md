@@ -14,6 +14,8 @@ A maze action game for the browser: blow up the monster factories, trap the mons
 | Right click or `↑` | Drop the selected item |
 | `Esc` or `P` | Pause |
 
+The bar at the top counts the factories and monsters that are left. Round signs at the edges of the screen point to factories out of sight; the golden one points to the nearest.
+
 ## Run it
 
 Needs Node.js 22.12 or newer.
