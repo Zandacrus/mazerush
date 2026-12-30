@@ -7,6 +7,7 @@ import { STEP, type Body } from '../sim/body';
 import { World, type Facing } from '../sim/world';
 import { Counter } from '../ui/Counter';
 import { Darkness } from '../ui/Darkness';
+import { FactoryHints } from '../ui/FactoryHints';
 import { Hotbar } from '../ui/Hotbar';
 import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay';
 
@@ -24,6 +25,7 @@ const DEPTH = {
   shots: 6,
   blast: 7,
   darkness: 8,
+  hints: 9,
   hotbar: 10,
   counter: 10,
 };
@@ -62,8 +64,9 @@ export class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private hotbar!: Hotbar;
   private darkness!: Darkness;
-  /** Appears when the instructions close. */
+  /** These two appear when the instructions close. */
   private counter?: Counter;
+  private hints?: FactoryHints;
   /** Pictures of everything that comes and goes, by id. */
   private pictures = new Map<string, Phaser.GameObjects.Image>();
   private keys!: Record<'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
@@ -84,6 +87,7 @@ export class GameScene extends Phaser.Scene {
     this.blastEnd = 0;
     this.pictures = new Map();
     this.counter = undefined;
+    this.hints = undefined;
   }
 
   create(): void {
@@ -146,6 +150,7 @@ export class GameScene extends Phaser.Scene {
   private run(): void {
     hideOverlay();
     this.counter ??= new Counter(this, this.level, DEPTH.counter);
+    this.hints ??= new FactoryHints(this, DEPTH.hints);
     this.lastFrame = performance.now();
     this.phase = 'running';
   }
@@ -283,6 +288,7 @@ export class GameScene extends Phaser.Scene {
     this.screen.setTo(left, top, SCREEN_WIDTH, SCREEN_HEIGHT);
     this.hotbar.update(player, this.darkness.update(this.player, vision, this.screen));
     this.counter?.update(this.world);
+    this.hints?.update(this.world, this.player, this.screen);
   }
 
   private place(picture: Phaser.GameObjects.Image, body: Body, blend: number): void {
