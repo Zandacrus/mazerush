@@ -345,3 +345,238 @@ it('monsters never end up inside walls or factories', () => {
   expect(worst).toBe(0);
   expect(world.monsters).toHaveLength(2);
 });
+
+describe('guns', () => {
+  const ROOM = ['##############', '#P...........#', '##############'];
+
+  it('fire three shots where the player last walked, then are used up', () => {
+    const world = quietWorld(ROOM);
+    addMonster(world, 12, 1).step = () => {};
+    const { player } = world;
+    addItem(world, 'gun', 1, 1);
+    world.step();
+    expect(player.slots[0]).toBe('gun');
+    player.facing = 'right';
+    world.selectSlot(0);
+    for (const left of [2, 1]) {
+      world.useSelected();
+      expect(player.shots[0]).toBe(left);
+      expect(player.slots[0]).toBe('gun');
+    }
+    world.useSelected();
+    expect(player.slots[0]).toBeNull();
+    expect(world.shots.map(({ type, direction }) => [type, direction.x, direction.y])).toEqual(
+      Array(3).fill(['bullet', 1, 0]),
+    );
+  });
+
+  it('keep their remaining shots when dropped', () => {
+    const world = quietWorld(ROOM);
+    addMonster(world, 12, 1).step = () => {};
+    world.player.slots[2] = 'laserGun';
+    world.player.shots[2] = 2;
+    world.dropSelected();
+    expect(world.items[0]).toMatchObject({ type: 'laserGun', shots: 2, placed: false });
+    world.player.body.x = 4.5;
+    world.step();
+    world.player.body.x = 1.5;
+    world.step();
+    expect(world.player.slots[0]).toBe('laserGun');
+    expect(world.player.shots[0]).toBe(2);
+  });
+
+  it.each([
+    ['gun', 'goblin', true],
+    ['gun', 'spook', false],
+    ['laserGun', 'spook', true],
+    ['laserGun', 'goblin', false],
+  ] as const)('%s hits %s: kills %s', (gun, type, kills) => {
+    const world = quietWorld(ROOM);
+    const target = addMonster(world, 8, 1, type);
+    const other = addMonster(world, 12, 1, type);
+    for (const monster of [target, other]) monster.step = () => {};
+    Object.assign(world.player, { facing: 'right', slots: [gun, null, null, null, null], shots: [3, 0, 0, 0, 0], selected: 0 });
+    world.useSelected();
+    run(world, 1.2);
+    // Either way the shot goes no further than the first monster.
+    expect(world.monsters).toEqual(kills ? [other] : [target, other]);
+    expect(world.shots).toHaveLength(0);
+  });
+
+  it('shots fly at the original speed and stop at walls', () => {
+    const world = quietWorld(['####################', '#P.................#', '####################']);
+    addMonster(world, 18, 1, 'rhino').step = () => {};
+    world.monsters[0]!.body.y = 99; // out of the way
+    Object.assign(world.player, { facing: 'right', slots: ['gun', null, null, null, null], shots: [3, 0, 0, 0, 0], selected: 0 });
+    world.useSelected();
+    run(world, 0.5);
+    const { x } = world.shots[0]!.body;
+    run(world, 0.5);
+    expect((world.shots[0]!.body.x - x) / 0.5).toBeCloseTo(11.9, 1);
+    run(world, 1);
+    expect(world.shots).toHaveLength(0);
+  });
+});
+
+describe('goblin', () => {
+  it('throws one axe at a time, which flies straight and kills', () => {
+    const world = quietWorld(['############', '#P.........#', '#..........#', '############']);
+    const goblin = addMonster(world, 6, 1, 'goblin');
+    world.step();
+    expect(world.shots).toHaveLength(1);
+    const axe = world.shots[0]!;
+    expect(axe).toMatchObject({ type: 'axe', thrower: goblin });
+    expect(axe.direction.x).toBeCloseTo(-1);
+    goblin.body.x = 9.5; // far enough away that only the axe can kill
+    goblin.step = () => {};
+    run(world, 0.2);
+    expect(world.shots).toEqual([axe]);
+    run(world, 1);
+    expect(world.status).toBe('lost');
+  });
+
+  it('takes its axe along when it dies', () => {
+    const world = quietWorld(['############', '#P.........#', '############']);
+    const goblin = addMonster(world, 6, 1, 'goblin');
+    addMonster(world, 10, 1).step = () => {};
+    world.step();
+    goblin.dead = true;
+    world.step();
+    expect(world.shots).toHaveLength(0);
+  });
+
+  it('does not throw while it cannot reach past a wall', () => {
+    const world = quietWorld(['#######', '#P#...#', '#.....#', '#######']);
+    const goblin = addMonster(world, 3, 1, 'goblin');
+    goblin.step = () => {};
+    goblin.chasing = true;
+    world.step();
+    expect(world.shots).toHaveLength(0);
+  });
+});
+
+describe('spook', () => {
+  it('walks through walls and factories to the player', () => {
+    const world = quietWorld(['###########', '#P..##F...#', '#...##....#', '###########']);
+    addMonster(world, 5, 1, 'spook');
+    run(world, 1.5);
+    expect(world.status).toBe('lost');
+  });
+
+  it('stays on the map while it wanders', () => {
+    const world = quietWorld(['####################', '#P.................#', '#..................#', '####################']);
+    const spook = addMonster(world, 18, 2, 'spook');
+    run(world, 60, () => {
+      expect(spook.body.x > 0 && spook.body.x < 20 && spook.body.y > 0 && spook.body.y < 4).toBe(true);
+    });
+  });
+});
+
+describe('teleporters', () => {
+  const ROOMS = ['###############', '#P..T....#...T#', '#........#....#', '###############'];
+  const walkOn = (world: World) => {
+    world.player.move = { x: 1, y: 0 };
+    while (world.player.body.x < 3.7) world.step();
+  };
+  const quietRooms = () => {
+    const world = quietWorld(ROOMS);
+    addMonster(world, 7, 2).step = () => {};
+    return world;
+  };
+
+  it('move the player after 0.1 seconds with the controls locked for 0.2', () => {
+    const world = quietRooms();
+    walkOn(world);
+    run(world, 0.08);
+    expect(world.player.body.x).toBeLessThan(5);
+    run(world, 0.04);
+    const arrival = { x: world.player.body.x, y: world.player.body.y };
+    expect(arrival).toEqual({ x: 13.5, y: 1.5 });
+    world.player.move = { x: -1, y: 0 };
+    run(world, 0.06);
+    expect(world.player.body.x).toBe(13.5);
+    run(world, 0.2);
+    expect(world.player.body.x).toBeLessThan(13.5);
+  });
+
+  it('send the player back only after stepping off', () => {
+    const world = quietRooms();
+    walkOn(world);
+    world.player.move = { x: 0, y: 0 };
+    run(world, 2);
+    expect(world.player.body.x).toBe(13.5);
+    world.player.move = { x: -1, y: 0 };
+    run(world, 0.45);
+    world.player.move = { x: 1, y: 0 };
+    run(world, 0.42);
+    world.player.move = { x: 0, y: 0 };
+    run(world, 0.3);
+    expect(world.player.body.x).toBeCloseTo(4.5, 1);
+  });
+
+  it('are off while a Raptorbot chases', () => {
+    const world = quietRooms();
+    const robot = addMonster(world, 11, 2, 'raptorbot');
+    robot.step = () => {};
+    robot.chasing = true;
+    walkOn(world);
+    world.player.move = { x: 0, y: 0 };
+    run(world, 1);
+    expect(world.player.body.x).toBeLessThan(5);
+    robot.chasing = false;
+    run(world, 1);
+    expect(world.player.body.x).toBeLessThan(5); // still has to step off first
+    world.player.body.x = 1.5;
+    world.step();
+    walkOn(world);
+    run(world, 0.3);
+    expect(world.player.body.x).toBeGreaterThan(12);
+  });
+
+  it('block the view of monsters, unless someone stands on them', () => {
+    const { grid } = quietRooms();
+    expect(grid.canSee({ x: 7.5, y: 1.5 }, { x: 1.5, y: 1.5 })).toBe(false);
+    expect(grid.canSee({ x: 7.5, y: 1.5 }, { x: 4.5, y: 1.5 })).toBe(true);
+    expect(grid.canSee({ x: 4.5, y: 1.5 }, { x: 1.5, y: 1.5 })).toBe(true);
+    expect(grid.canSee({ x: 7.5, y: 2.5 }, { x: 1.5, y: 2.5 })).toBe(true);
+  });
+});
+
+describe('undead', () => {
+  it('shrinks the view in about three seconds and gives it back when it dies', () => {
+    const world = quietWorld(['############', '#P.........#', '############']);
+    const undead = addMonster(world, 8, 1, 'undead');
+    addMonster(world, 10, 1).step = () => {};
+    undead.step = () => {};
+    const full = world.vision;
+    run(world, 1);
+    expect(world.vision).toBe(full);
+    undead.chasing = true;
+    run(world, 1);
+    expect(world.vision).toBeLessThan(full);
+    run(world, 2);
+    expect(world.vision).toBeCloseTo(3.03);
+    undead.dead = true;
+    run(world, 3);
+    expect(world.vision).toBe(full);
+  });
+});
+
+it.each([
+  ['blade', 'wildSniffer'],
+  ['blade', 'raptorbot'],
+  ['spell', 'undead'],
+] as const)('a placed %s kills %s once and spares others', (item, type) => {
+  const world = quietWorld(['############', '#P.........#', '############']);
+  const rhino = addMonster(world, 5, 1);
+  rhino.step = () => {};
+  addItem(world, item, 5, 1, true);
+  run(world, 0.1);
+  expect(world.monsters).toHaveLength(1);
+  rhino.body.x = 9.5;
+  const victim = addMonster(world, 5, 1, type);
+  victim.step = () => {};
+  world.step();
+  expect(world.monsters).toEqual([rhino]);
+  expect(world.items).toHaveLength(0);
+});
