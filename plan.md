@@ -124,10 +124,10 @@ Each step ends in something checkable and is made of several small commits.
 - Vercel Hobby is for **non-commercial** use only: no ads or payments on that plan.
 - All commits use `arkanil.paul.work@gmail.com` as the only author, with no co-author lines.
 
-## 8. Needed from you, before step 8 only
+## 8. Publishing: decided and open
 
-1. **Asset rights:** publishing puts the art and sounds on the public internet. Are they your own, or licensed for that? Anything unclear can be swapped.
-2. **GitHub account:** this machine is logged in to GitHub as `Zandacrus`. Should the `mazerush` repo go there, and should it be public or private?
+- **Repo:** public, under the GitHub account `Zandacrus`.
+- **Assets:** the user does not have the rights to some of the original art and sounds, and plans to recreate them once the game is in a very good state. A public repo or site would distribute them, and git history keeps old files, so **nothing is pushed or deployed until this is settled.** New files only need to keep the same names in `public/sprites` and `public/audio`.
 
 ## 9. Later, not in this plan
 
