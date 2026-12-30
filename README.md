@@ -16,7 +16,7 @@ A maze action game for the browser: blow up the monster factories, trap the mons
 
 ## Run it
 
-Needs Node.js 22 or newer.
+Needs Node.js 22.12 or newer.
 
 ```
 npm install
