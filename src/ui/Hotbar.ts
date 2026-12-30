@@ -13,6 +13,8 @@ const SLOT_SIZE = 75 * SCALE;
 const SELECTED_SIZE = 82 * SCALE;
 const ICON_SIZE = 30 * SCALE;
 const BORDER_COLOUR = 0x121212;
+/** Dark borders would disappear while an Undead turns the screen black. */
+const BORDER_COLOUR_IN_THE_DARK = 0xffffff;
 
 export class Hotbar {
   private readonly borders: Phaser.GameObjects.Image[] = [];
@@ -23,12 +25,12 @@ export class Hotbar {
     for (let slot = 0; slot < HOTBAR_SLOTS; slot++) {
       const x = CENTRE_X + (slot - (HOTBAR_SLOTS - 1) / 2) * SLOT_SPACING;
       this.icons.push(scene.add.image(x, CENTRE_Y, 'item-bomb').setScrollFactor(0).setDepth(depth + 1));
-      this.borders.push(scene.add.image(x, CENTRE_Y, 'ui-slot').setScrollFactor(0).setTint(BORDER_COLOUR));
+      this.borders.push(scene.add.image(x, CENTRE_Y, 'ui-slot').setScrollFactor(0));
     }
     this.borders.forEach((border) => border.setDepth(depth + 2));
   }
 
-  update({ slots, selected }: Player): void {
+  update({ slots, selected }: Player, isDark: boolean): void {
     this.icons.forEach((icon, slot) => {
       const type = slots[slot];
       icon.setVisible(Boolean(type));
@@ -38,6 +40,7 @@ export class Hotbar {
       const isSelected = slot === selected;
       const size = isSelected ? SELECTED_SIZE : SLOT_SIZE;
       border.setTexture(isSelected ? 'ui-slot-selected' : 'ui-slot').setDisplaySize(size, size);
+      border.setTint(isDark ? BORDER_COLOUR_IN_THE_DARK : BORDER_COLOUR);
     });
   }
 }
