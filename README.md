@@ -1,0 +1,30 @@
+# Maze Rush
+
+A maze action game for the browser: blow up the monster factories, trap the monsters, and don't get caught. It is a web version of an earlier Unity game.
+
+**Work in progress:** Level 1 is playable. Levels 2–6, the main menu and sound are still to come.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| WASD or arrow keys | Move |
+| Mouse wheel or `1`–`5` | Select a slot |
+| Left click | Use the selected item |
+| Right click | Drop the selected item |
+| `Esc` or `P` | Pause |
+
+## Run it
+
+Needs Node.js 22 or newer.
+
+```
+npm install
+npm run dev
+```
+
+`npm test` runs the tests and `npm run build` creates the website in `dist/`.
+
+## Thanks
+
+Thank you to the artists and sound designers whose work appears in this prototype. Some of the pictures and sounds are not ours. They belong to their respective owners, are used here only for prototyping, and will be replaced with original work. If something here is yours and you would like it credited or removed, please open an issue.
