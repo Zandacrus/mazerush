@@ -98,7 +98,7 @@ Needed because it runs in a browser:
 
 Each step ends in something checkable and is made of several small commits.
 
-**Status (2026-12-30): steps 1 and 2 are done, step 3 is next.** Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
+**Status (2026-12-30): steps 1 to 3 are done, step 4 is next.** Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
 
 | # | Step | Done when |
 |---|---|---|
