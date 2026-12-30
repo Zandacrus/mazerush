@@ -22,6 +22,7 @@ Already tested: a script rebuilt full images of all 6 levels (walls, floor, fact
 | Sprites: player (3), monsters (6), factories (6), items (6), placed items (4), projectiles (3), teleporters (3), hotbar, `main_menu_bg.png`, `bg2.jpg` | **Reuse**, shrunk to display size. Many are 500–1000 px wide for a one-tile object |
 | Tiles: `LeafyWalls`, `Tile`, `Decor_Tile_A_05/06/09`, `Ground_Tile_02_A` | **Reuse.** These 6 images draw every level. `Tile.png` is a sprite sheet: only its `Tile_44` square is used, on the Level 2 floor |
 | Sounds: the 22 clips the levels use (11.2 MB) | **Reuse**, WAV converted to MP3 |
+| Player idle animation (30 frames, 10 per second) | **Reuse** as one sprite sheet; it plays on the main menu |
 | On-screen text (instructions, buttons, Level 6 ending) | **Reuse**, with typos fixed |
 | Button shake (±1.8°) and grow (1–1.3×) animations, 1 s loops | **Recreate** in code |
 
@@ -33,7 +34,6 @@ Already tested: a script rebuilt full images of all 6 levels (walls, floor, fact
 - `TextMesh Pro/`: replaced by Liberation Sans (the same typeface, free to use) as a web font.
 - Unity physics, Cinemachine, tilemap and UI systems: replaced (section 4).
 - Unused sounds (`death_player*`, `witch.wav`, `wild_sniffer.mp3`, `opener 1.wav`) and `defeat 1.wav` (identical to `defeat.wav`).
-- The 30-frame player idle animation, except one still if a menu needs it.
 - Dead settings: factory `strength` and `monstersSpawnedOnDestruction`.
 
 `MazeRush-org/` stays on this machine and is git-ignored. Only processed assets go into the repo.
@@ -84,7 +84,7 @@ Everything else follows `game-mechanics.md` sections 1–7.
 | 8.6 Line of sight | Blocked by walls, factories and teleporters. **Not** by items, placed traps or projectiles |
 | 8.10 Raptorbot | All teleporters are off while at least one Raptorbot is chasing (including the 2 s after losing sight), and back on when none is |
 | Detection boxes | Always odd × odd with the monster on the centre tile. Even sizes are rounded up: Rhino 17 × 11, Wild Sniffer / Spook / Undead 9 × 7, Goblin / Raptorbot 11 × 9 |
-| Hotbar border | Turns white whenever the vision circle is smaller than the full screen, so it stays readable on black |
+| Hotbar border | The border image is dark, so it is exported as a white shape and coloured in code: dark normally, white whenever the vision circle is smaller than the full screen, so it stays readable on black |
 | 8.11 Level 4 Spook factory | Blocks the tiles it really stands on |
 | 8.5, 8.7, 8.9 | Unchanged |
 
