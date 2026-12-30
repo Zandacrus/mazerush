@@ -1,8 +1,148 @@
 html,
-body,
-#game {
+body {
   height: 100%;
   margin: 0;
   overflow: hidden;
   background: #000;
+}
+
+body {
+  display: grid;
+  place-items: center;
+}
+
+/* The original screens were laid out on a canvas 800 units wide; --u is one of those units. */
+#game {
+  position: relative;
+  width: min(100vw, 100vh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+}
+
+#overlay {
+  --u: calc(100cqw / 800);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(16 * var(--u));
+  color: #fff;
+  font-family: 'Liberation Sans', Arial, Helvetica, sans-serif;
+  font-size: calc(18 * var(--u));
+  line-height: 1.25;
+  text-align: center;
+}
+
+#overlay[hidden] {
+  display: none;
+}
+
+#overlay h1 {
+  margin: 0;
+  font-size: calc(36 * var(--u));
+}
+
+#overlay .buttons {
+  display: flex;
+  gap: calc(24 * var(--u));
+}
+
+#overlay button {
+  min-width: calc(136 * var(--u));
+  padding: calc(4 * var(--u)) calc(12 * var(--u));
+  border: 0;
+  color: #323232;
+  font: inherit;
+  font-size: calc(22 * var(--u));
+  cursor: pointer;
+}
+
+#overlay button:hover {
+  filter: brightness(1.15);
+}
+
+#overlay button:focus-visible {
+  outline: calc(2 * var(--u)) solid #fff;
+  outline-offset: calc(2 * var(--u));
+}
+
+#overlay button.stone {
+  background: url('/sprites/ui-button.webp') center / 100% 100%;
+  color: #f8f8f8;
+}
+
+#overlay button.again {
+  background: #d49f37;
+}
+
+#overlay.instructions {
+  background: rgb(26 26 26 / 50%);
+}
+
+#overlay.instructions h1 {
+  color: #56ff42;
+  font-size: calc(28 * var(--u));
+  font-weight: normal;
+}
+
+#overlay .text {
+  box-sizing: border-box;
+  width: calc(720 * var(--u));
+  height: calc(297 * var(--u));
+  padding: calc(4 * var(--u)) calc(16 * var(--u));
+  overflow-y: auto;
+  background: rgb(50 46 46 / 88%);
+  text-align: left;
+}
+
+#overlay .figures {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: calc(70 * var(--u));
+}
+
+#overlay figure {
+  margin: 0;
+  text-align: center;
+}
+
+#overlay figure img {
+  display: block;
+  height: calc(56 * var(--u));
+  margin: 0 auto calc(6 * var(--u));
+}
+
+/* Factory pictures have wide empty margins. */
+#overlay figure img[src*='factory-'] {
+  height: calc(150 * var(--u));
+  margin-block: calc(-52 * var(--u)) calc(-40 * var(--u));
+}
+
+#overlay.pause .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(28 * var(--u));
+  width: calc(300 * var(--u));
+  height: calc(300 * var(--u));
+  background: rgb(0 0 0 / 78%);
+}
+
+#overlay.won,
+#overlay.lost {
+  gap: calc(48 * var(--u));
+  background: url('/sprites/ui-end-background.webp') center / 100% 100%;
+}
+
+#overlay.lost h1 {
+  color: #f11c1c;
 }
