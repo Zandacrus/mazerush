@@ -101,15 +101,15 @@ Needed because it runs in a browser:
 
 Each step ends in something checkable and is made of several small commits.
 
-**Status (2026-12-30): steps 1 to 3 are done, step 4 is next.** Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
+**Status (2026-12-30): steps 1 to 5 are done, step 6 is next.** For testing, `?level=4` in the address starts at that level. Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
 
 | # | Step | Done when |
 |---|---|---|
 | 1 ✅ | **Setup:** git, Vite, TypeScript, Phaser, test runner, `.gitignore` | An empty scene runs and builds |
 | 2 ✅ | **Extraction:** level JSON, resized sprites, converted audio | Wall, floor and factory counts match the scenes; assets total under 5 MB |
 | 3 ✅ | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. |
-| 4 | **Levels 2–3:** Wild Sniffer, Goblin, guns, axes | Both levels can be won |
-| 5 | **Levels 4–6:** Spook, teleporters, Raptorbot, Undead, vision circle | All six levels can be won |
+| 4 ✅ | **Levels 2–3:** Wild Sniffer, Goblin, guns, axes | Both levels can be won |
+| 5 ✅ | **Levels 4–6:** Spook, teleporters, Raptorbot, Undead, vision circle | All six levels can be won |
 | 6 | **Menus and sound:** main menu, pause, victory, defeat, all sounds, animations | Matches the original flow |
 | 7 | **Release check:** Chrome, Firefox, Edge, Safari; 60 fps in Level 6; user play-through | You approve the feel |
 | 8 | **Publish:** GitHub repo, Vercel import | Public link works |
