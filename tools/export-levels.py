@@ -38,6 +38,10 @@ TELEPORTERS = {"Artifact": "blue", "Dot_A": "red", "Dot_B": "indigo"}
 FACTORY_W, FACTORY_H = 3, 2
 DEFAULT_SAFE_AREA = (12, 20)  # PlayerController.Awake uses this when the scene says 0
 
+# In the original Level 4 this zone covers every tile the Wild Sniffer factory can use, so it never
+# produces a monster. Here the zone starts right below that factory (rows from the top of the map).
+SAFE_ZONE_TOP = {4: 9}
+
 # Factory settings that must be the same everywhere; the web version keeps them in monsters.ts.
 SHARED_SETTINGS = [
     "existingMonstersLimit", "monsterHorizontalRunningSpeed", "monsterVerticalRunningSpeed",
@@ -147,6 +151,10 @@ def export(number, guids, shared):
     if (field(player, "horizontalSpeed"), field(player, "verticalSpeed")) != ("3", "3"):
         fail(f"level {number}: unexpected player speed")
     safe = [int(n) or default for n, default in zip(vector(player, "playerSafeArea"), DEFAULT_SAFE_AREA)]
+    safe_zone = area(centred_area(*start[:2], *safe, bounds))
+    if number in SAFE_ZONE_TOP:
+        top = SAFE_ZONE_TOP[number]
+        safe_zone = {**safe_zone, "y": top, "h": safe_zone["y"] + safe_zone["h"] - top}
 
     factories = []
     for owner, body in scene.scripts("MonsterFactory"):
@@ -187,7 +195,7 @@ def export(number, guids, shared):
         "height": height,
         "bulletImpulse": float(field(player, "bulletProjectionSpeed")),
         "start": point(*start[:2]),
-        "safeZone": area(centred_area(*start[:2], *safe, bounds)),
+        "safeZone": safe_zone,
         "factories": sorted(factories, key=lambda f: (f["type"], f["x"])),
         "teleporters": sorted(teleporters, key=lambda t: t["style"]),
         "walls": ["".join("#" if cell in walls else "." for cell in row) for row in rows],
