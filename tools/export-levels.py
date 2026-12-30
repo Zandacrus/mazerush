@@ -24,7 +24,7 @@ FLOOR_TILES = {
     "Decor_Tile_A_06": "wood-edge",
     "Decor_Tile_A_09": "wood-plank",
     "Ground_Tile_02_A": "sand",
-    "Tile": "stone",
+    "Tile": "dirt",
 }
 MONSTERS = {
     "Rhino": "rhino",
