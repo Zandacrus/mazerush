@@ -8,6 +8,8 @@ import { pick, type Random } from './random';
 
 const PLAYER_IMPULSE = 3;
 const FUSE_STEPS = Math.round(BOMB_FUSE / STEP);
+/** New monsters appear at least this many tiles away from the player. */
+const SPAWN_DISTANCE = 5;
 /** Monsters are round when they push each other apart. */
 const MONSTER_DIAMETER = 0.882;
 
@@ -59,6 +61,8 @@ export class World {
   factories: Factory[];
   monsters: Monster[] = [];
   items: Item[] = [];
+  /** Called with the centre of every bomb blast, so it can be drawn. */
+  onBlast: (centre: Point) => void = () => {};
   private nextId = 1;
 
   constructor(
@@ -130,7 +134,13 @@ export class World {
   private spawnMonsters(): void {
     for (const { type, spawnTiles } of this.factories) {
       if (this.countMonsters(type) >= MONSTERS[type].limit) continue;
-      const tile = pick(spawnTiles, this.random);
+      const { x, y } = this.player.body;
+      const farTiles = spawnTiles.filter((tile) => {
+        const centre = centreOf(tile);
+        return Math.hypot(centre.x - x, centre.y - y) >= SPAWN_DISTANCE;
+      });
+      // With the player in the way of every tile, the factory waits.
+      const tile = pick(farTiles, this.random);
       if (tile) this.monsters.push(new Monster(this.nextId++, type, tile, this.grid, this.random));
     }
   }
@@ -228,6 +238,7 @@ export class World {
   }
 
   private explode(blast: Point): boolean {
+    this.onBlast({ x: blast.x, y: blast.y });
     const isHit = (body: Body) => circleTouchesBox(blast, BLAST_RADIUS, body, HALF_SIZE, HALF_SIZE);
     for (const monster of this.monsters) if (isHit(monster.body)) monster.dead = true;
     this.factories = this.factories.filter((factory) => {

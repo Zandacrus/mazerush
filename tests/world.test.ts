@@ -115,6 +115,15 @@ describe('bomb', () => {
     expect(world.status).toBe(status);
   });
 
+  it('reports where it happened, so it can be drawn', () => {
+    const world = quietWorld(['###########', '#P....#F..#', '#.....#...#', '###########']);
+    const blasts: unknown[] = [];
+    world.onBlast = (centre) => blasts.push(centre);
+    addItem(world, 'bomb', 5, 1, true);
+    run(world, 2);
+    expect(blasts).toEqual([{ x: 5.5, y: 1.5 }]);
+  });
+
   it('destroys a factory, frees its tiles and kills monsters through walls', () => {
     const world = quietWorld(['##########', '#P..F...##', '#.......##', '#..######', '#..#.....#', '##########'].map((row) => row.padEnd(10, '#')));
     addMonster(world, 4, 4).step = () => {};
@@ -146,16 +155,36 @@ describe('factories', () => {
   });
 
   it('never create monsters inside the safe zone', () => {
-    const blocked: string[] = [];
     for (const level of LEVELS) {
       const { x, y, w, h } = level.safeZone;
-      for (const { type, spawnTiles } of new World(level).factories) {
-        if (spawnTiles.length === 0) blocked.push(`level ${level.id} ${type}`);
+      for (const { spawnTiles } of new World(level).factories) {
+        expect(spawnTiles.length).toBeGreaterThan(0);
         expect(spawnTiles.some((t) => t.x >= x && t.x < x + w && t.y >= y && t.y < y + h)).toBe(false);
       }
     }
-    // The original has this problem too: the whole area of this factory lies inside the safe zone.
-    expect(blocked).toEqual(['level 4 wildSniffer']);
+  });
+
+  it('keep new monsters at least five tiles away from the player', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const world = new World(LEVELS[0]!, seededRandom(seed));
+      const { x, y } = Object.assign(world.player.body, { x: 7.5, y: 5.5 });
+      world.step();
+      expect(world.monsters).toHaveLength(2);
+      // Half a tile of room for the first step the monster takes.
+      for (const { body } of world.monsters) expect(Math.hypot(body.x - x, body.y - y)).toBeGreaterThan(4.5);
+    }
+  });
+
+  it('wait while the player is close to every spawn tile', () => {
+    const world = new World(drawLevel(['########', '#P.....#', '#...F..#', '#......#', '########']), seededRandom(1));
+    run(world, 0.1);
+    world.monsters = [];
+    world.player.body.x = 4.5;
+    run(world, 1);
+    expect(world.monsters).toHaveLength(0);
+    world.player.body.x = 1.5;
+    run(world, 0.1);
+    expect(world.monsters.length).toBeGreaterThan(0);
   });
 });
 
