@@ -1,18 +1,24 @@
 import Phaser from 'phaser';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../config';
+import sprites from '../data/sprites.json';
 
+const UI_IMAGES = ['ui-hotbar', 'ui-slot', 'ui-slot-selected'];
+
+/** Loads every picture, then starts the game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
   }
 
-  create(): void {
+  preload(): void {
     this.add
-      .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 'MAZE RUSH', {
-        fontFamily: '"Liberation Sans", Arial, sans-serif',
-        fontSize: '96px',
-        color: '#ffffff',
-      })
+      .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 'Loading…', { fontFamily: 'Arial, sans-serif', fontSize: '48px' })
       .setOrigin(0.5);
+    this.load.setPath('sprites/');
+    for (const name of [...Object.keys(sprites), ...UI_IMAGES]) this.load.image(name, `${name}.webp`);
+  }
+
+  create(): void {
+    this.scene.start('Game', { level: 1 });
   }
 }

@@ -1,0 +1,236 @@
+import Phaser from 'phaser';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../config';
+import { INSTRUCTIONS } from '../data/instructions';
+import { LEVELS, type LevelData, type Point } from '../data/levels';
+import sprites from '../data/sprites.json';
+import { STEP, type Body } from '../sim/body';
+import { World, type Facing } from '../sim/world';
+import { Hotbar } from '../ui/Hotbar';
+import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay';
+
+type SpriteName = keyof typeof sprites;
+type Phase = 'instructions' | 'running' | 'paused' | 'over';
+
+const DEPTH = { floor: 0, walls: 1, factories: 2, items: 3, player: 4, monsters: 5, hotbar: 10 };
+
+/** The camera covers 99% of the distance to the player in one second. */
+const CAMERA_SPEED = Math.log(100);
+/** After a hiccup the game continues from where it was instead of catching up. */
+const LONGEST_FRAME = 0.1;
+/** Trackpads send a stream of tiny scroll events; a mouse wheel sends one per notch. */
+const WHEEL_PAUSE_MS = 80;
+
+const PLAYER_SPRITES: Record<Facing, SpriteName> = {
+  up: 'player-up',
+  down: 'player-down',
+  left: 'player-side',
+  right: 'player-side',
+};
+
+/** Draws one level, reads the controls and moves the simulation forward. */
+export class GameScene extends Phaser.Scene {
+  private level!: LevelData;
+  private world!: World;
+  private phase: Phase = 'instructions';
+  private lastFrame = 0;
+  private unusedTime = 0;
+  private camera: Point = { x: 0, y: 0 };
+  private player!: Phaser.GameObjects.Image;
+  private hotbar!: Hotbar;
+  /** Pictures of everything that comes and goes, by id. */
+  private pictures = new Map<string, Phaser.GameObjects.Image>();
+  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+  private lastWheel = 0;
+
+  constructor() {
+    super('Game');
+  }
+
+  init({ level }: { level: number }): void {
+    this.level = LEVELS[level - 1]!;
+    this.world = new World(this.level);
+    this.phase = 'instructions';
+    this.unusedTime = 0;
+    this.pictures = new Map();
+  }
+
+  create(): void {
+    this.drawMap();
+    this.player = this.addPicture('player-down', this.level.start, DEPTH.player);
+    this.hotbar = new Hotbar(this, DEPTH.hotbar);
+    this.camera = this.cameraTarget();
+    this.readControls();
+    this.draw(1);
+    showInstructions(INSTRUCTIONS[this.level.id] ?? [], () => this.run());
+  }
+
+  override update(): void {
+    if (this.phase !== 'running') return;
+    // Phaser smooths and caps its own frame time, which would slow the game down on slow computers.
+    const now = performance.now();
+    const seconds = Math.min((now - this.lastFrame) / 1000, LONGEST_FRAME);
+    this.lastFrame = now;
+    this.world.player.move = this.readMovement();
+    this.unusedTime += seconds;
+    while (this.unusedTime >= STEP) {
+      this.world.step();
+      this.unusedTime -= STEP;
+    }
+    this.followPlayer(seconds);
+    this.draw(this.unusedTime / STEP);
+    if (this.world.status !== 'playing') {
+      this.phase = 'over';
+      showEnd(this.world.status, () => this.scene.restart({ level: this.level.id }));
+    }
+  }
+
+  private run(): void {
+    hideOverlay();
+    this.lastFrame = performance.now();
+    this.phase = 'running';
+  }
+
+  private pause(): void {
+    if (this.phase !== 'running') return;
+    this.phase = 'paused';
+    this.input.keyboard?.resetKeys();
+    showPause(() => this.run());
+  }
+
+  private readControls(): void {
+    const keyboard = this.input.keyboard!;
+    this.keys = keyboard.addKeys(
+      { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' },
+      false,
+    ) as typeof this.keys;
+    keyboard.on('keydown', ({ key, repeat }: KeyboardEvent) => {
+      if (repeat) return;
+      if (key === 'Escape' || key.toLowerCase() === 'p') this.togglePause(key === 'Escape');
+      const slot = Number(key) - 1;
+      if (this.phase === 'running' && slot >= 0 && slot < this.world.player.slots.length) this.world.selectSlot(slot);
+    });
+
+    this.input.mouse?.disableContextMenu();
+    this.input.setDefaultCursor('none');
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.phase !== 'running') return;
+      if (pointer.button === 0) this.world.useSelected();
+      if (pointer.button === 2) this.world.dropSelected();
+    });
+    this.input.on('wheel', (pointer: Phaser.Input.Pointer) => {
+      const now = performance.now();
+      if (this.phase !== 'running' || pointer.deltaY === 0 || now - this.lastWheel < WHEEL_PAUSE_MS) return;
+      this.lastWheel = now;
+      this.world.selectSlot(this.world.player.selected + Math.sign(pointer.deltaY));
+    });
+
+    const pause = () => this.pause();
+    this.game.events.on(Phaser.Core.Events.BLUR, pause);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, pause);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.BLUR, pause);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, pause);
+    });
+  }
+
+  private togglePause(isEscape: boolean): void {
+    if (this.phase === 'running') this.pause();
+    else if (this.phase === 'paused' || (this.phase === 'instructions' && isEscape)) this.run();
+  }
+
+  private readMovement(): Point {
+    const { up, down, left, right, w, a, s, d } = this.keys;
+    return {
+      x: Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown),
+      y: Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown),
+    };
+  }
+
+  private drawMap(): void {
+    const { floor, floorTiles, walls } = this.level;
+    // A blitter draws many copies of one picture very cheaply.
+    const layers = floorTiles.map((tile) => this.add.blitter(0, 0, `tile-${tile}`).setDepth(DEPTH.floor));
+    floor.forEach((row, y) => {
+      [...row].forEach((index, x) => layers[Number(index)]!.create(x * TILE_SIZE, y * TILE_SIZE));
+    });
+    const bushes = this.add.blitter(0, 0, 'tile-wall').setDepth(DEPTH.walls);
+    // Bushes are a little larger than a tile and overlap their neighbours.
+    const margin = ((sprites['tile-wall'].w - 1) / 2) * TILE_SIZE;
+    walls.forEach((row, y) => {
+      [...row].forEach((tile, x) => {
+        if (tile === '#') bushes.create(x * TILE_SIZE - margin, y * TILE_SIZE - margin);
+      });
+    });
+  }
+
+  private addPicture(name: SpriteName, { x, y }: Point, depth: number): Phaser.GameObjects.Image {
+    const { w, h } = sprites[name];
+    return this.add
+      .image(x * TILE_SIZE, y * TILE_SIZE, name)
+      .setDisplaySize(w * TILE_SIZE, h * TILE_SIZE)
+      .setDepth(depth);
+  }
+
+  /** @param blend how far the current moment lies between the last two steps, from 0 to 1 */
+  private draw(blend: number): void {
+    const { player, factories, items, monsters } = this.world;
+    this.player.setTexture(PLAYER_SPRITES[player.facing]).setFlipX(player.facing === 'right');
+    this.place(this.player, player.body, blend);
+
+    const present = new Set<string>();
+    const show = (id: string, name: SpriteName, position: Point, depth: number) => {
+      present.add(id);
+      let picture = this.pictures.get(id);
+      if (!picture) this.pictures.set(id, (picture = this.addPicture(name, position, depth)));
+      return picture;
+    };
+    for (const { type, sprite } of factories) {
+      show(`factory ${sprite.x} ${sprite.y}`, `factory-${type}`, sprite, DEPTH.factories);
+    }
+    for (const item of items) {
+      const name = `${item.placed ? 'used' : 'item'}-${item.type}` as SpriteName;
+      show(`item ${item.id}`, name, item, DEPTH.items);
+    }
+    for (const monster of monsters) {
+      const picture = show(`monster ${monster.id}`, `monster-${monster.type}`, monster.body, DEPTH.monsters);
+      picture.setFlipX(monster.facingRight !== monster.spec.facesRight);
+      this.place(picture, monster.body, blend);
+    }
+    for (const [id, picture] of this.pictures) {
+      if (present.has(id)) continue;
+      picture.destroy();
+      this.pictures.delete(id);
+    }
+
+    this.hotbar.update(player);
+    this.cameras.main.setScroll(
+      Math.round(this.camera.x * TILE_SIZE - SCREEN_WIDTH / 2),
+      Math.round(this.camera.y * TILE_SIZE - SCREEN_HEIGHT / 2),
+    );
+  }
+
+  private place(picture: Phaser.GameObjects.Image, body: Body, blend: number): void {
+    picture.setPosition(
+      Phaser.Math.Linear(body.previousX, body.x, blend) * TILE_SIZE,
+      Phaser.Math.Linear(body.previousY, body.y, blend) * TILE_SIZE,
+    );
+  }
+
+  private followPlayer(seconds: number): void {
+    const target = this.cameraTarget();
+    const share = 1 - Math.exp(-CAMERA_SPEED * seconds);
+    this.camera.x += (target.x - this.camera.x) * share;
+    this.camera.y += (target.y - this.camera.y) * share;
+  }
+
+  /** The player's position, kept far enough from the edges that only the map is visible. */
+  private cameraTarget(): Point {
+    const { x, y } = this.world.player.body;
+    const halfWidth = SCREEN_WIDTH / TILE_SIZE / 2;
+    const halfHeight = SCREEN_HEIGHT / TILE_SIZE / 2;
+    return {
+      x: Phaser.Math.Clamp(x, halfWidth, this.level.width - halfWidth),
+      y: Phaser.Math.Clamp(y, halfHeight, this.level.height - halfHeight),
+    };
+  }
+}
