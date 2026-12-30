@@ -108,6 +108,7 @@ Positions are tile coordinates (x right, y up; the map centre is about 0,0). All
 | 11 | One Level 4 Spook factory (left side) has the other one's tile area copied in, so monsters and items can spawn under it | Fix: it blocks its own tiles |
 | 12 | Detection boxes with an even size are off-centre by half a tile | Change: odd × odd, monster on the centre tile, rounded up. Rhino 17 × 11; Wild Sniffer, Spook, Undead 9 × 7; Goblin, Raptorbot 11 × 9 |
 | 13 | The dark hotbar border disappears on the black screen while an Undead limits vision | Change: border turns white during that time |
+| 14 | The Level 4 Wild Sniffer factory never produces a monster: every tile it could use lies inside the player's safe zone, so its script fails on each frame | **Open question for the user, before step 4** |
 
 ## 9. Scope
 
