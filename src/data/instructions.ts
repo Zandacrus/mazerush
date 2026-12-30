@@ -13,6 +13,7 @@ export const INSTRUCTIONS: Record<number, Instructions> = {
     'Collect weapons dropped all over the maze by walking over them. All collected weapons show up in the inventory at the bottom of your screen. Scroll across the inventory, or press the left and right arrow keys, to select the desired weapon. Use the left click button or the down arrow key to activate the weapon. Use the right click button or the up arrow key to drop the weapon for future use.',
     [{ sprite: 'item-bomb', label: 'Bomb' }],
     'Destroy all Monster Factories and all existing monsters to proceed to the next level. Plant the bomb near the monster factories or any enemy. Sit back and watch as the bomb expands and blows off all enemy objects nearby after an interval of 1.5 seconds.',
+    'The bar at the top shows how many factories and monsters are left. The round signs at the edges of the screen point to the factories you cannot see, and the golden one points to the nearest.',
     [
       { sprite: 'monster-rhino', label: 'Rhino' },
       { sprite: 'item-banana', label: 'Banana' },
