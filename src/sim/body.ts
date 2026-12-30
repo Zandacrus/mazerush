@@ -1,3 +1,4 @@
+import type { Point } from '../data/levels';
 import type { Grid } from './grid';
 
 /** The game advances in steps of this many seconds, the same as Unity's physics. */
@@ -28,12 +29,23 @@ export function createBody(x: number, y: number): Body {
   return { x, y, vx: 0, vy: 0, previousX: x, previousY: y };
 }
 
-/** Pushes the body and moves it for one step. Returns which axes hit something solid. */
-export function moveBody(grid: Grid, body: Body, impulseX: number, impulseY: number): { x: boolean; y: boolean } {
+function push(body: Body, impulseX: number, impulseY: number): void {
   body.previousX = body.x;
   body.previousY = body.y;
   body.vx = (body.vx + impulseX) * DAMPING;
   body.vy = (body.vy + impulseY) * DAMPING;
+}
+
+/** Like moveBody, for ghosts and shots: nothing stops them here. */
+export function driftBody(body: Body, impulseX: number, impulseY: number): void {
+  push(body, impulseX, impulseY);
+  body.x += body.vx * STEP;
+  body.y += body.vy * STEP;
+}
+
+/** Pushes the body and moves it for one step. Returns which axes hit something solid. */
+export function moveBody(grid: Grid, body: Body, impulseX: number, impulseY: number): { x: boolean; y: boolean } {
+  push(body, impulseX, impulseY);
   return {
     x: shiftBody(grid, body, 'x', body.vx * STEP),
     y: shiftBody(grid, body, 'y', body.vy * STEP),
@@ -72,4 +84,10 @@ export function shiftBody(grid: Grid, body: Body, axis: 'x' | 'y', distance: num
   if (axis === 'x') body.vx = 0;
   else body.vy = 0;
   return true;
+}
+
+export function circleTouchesBox(circle: Point, radius: number, box: Point, halfWidth: number, halfHeight: number): boolean {
+  const dx = Math.max(Math.abs(circle.x - box.x) - halfWidth, 0);
+  const dy = Math.max(Math.abs(circle.y - box.y) - halfHeight, 0);
+  return dx * dx + dy * dy < radius * radius;
 }

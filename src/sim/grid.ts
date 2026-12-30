@@ -25,12 +25,16 @@ export class Grid {
   readonly width: number;
   readonly height: number;
   private readonly solid: Uint8Array;
+  /** Teleporters: easy to walk over, but monsters cannot see past them. */
+  private readonly sightBlockers: Set<number>;
 
   constructor(level: LevelData) {
     this.width = level.width;
     this.height = level.height;
     this.solid = Uint8Array.from(level.walls.join(''), (tile) => (tile === '#' ? 1 : 0));
     for (const factory of level.factories) this.setFactory(factory, true);
+    const ends = level.teleporters.flatMap((pair) => pair.ends).map(tileOf);
+    this.sightBlockers = new Set(ends.map(({ x, y }) => this.index(x, y)));
   }
 
   setFactory(corner: Point, standing: boolean): void {
@@ -65,9 +69,10 @@ export class Grid {
     return tiles;
   }
 
-  /** True if a straight line between two positions crosses no solid tile. */
+  /** True if nothing blocks the straight line between two positions. */
   canSee(from: Point, to: Point): boolean {
     let { x, y } = tileOf(from);
+    const start = this.index(x, y);
     const end = tileOf(to);
     const dx = to.x - from.x;
     const dy = to.y - from.y;
@@ -79,6 +84,9 @@ export class Grid {
 
     for (let left = Math.abs(end.x - x) + Math.abs(end.y - y); left >= 0; left--) {
       if (this.isSolid(x, y)) return false;
+      // Standing on a teleporter hides nobody.
+      const index = this.index(x, y);
+      if (index !== start && left > 0 && this.sightBlockers.has(index)) return false;
       if (nextX < nextY) {
         x += stepX;
         nextX += Math.abs(1 / dx);
@@ -90,9 +98,9 @@ export class Grid {
     return true;
   }
 
-  /** Shortest path inside an area, without the starting tile. Empty if there is none. */
-  path(from: Point, to: Point, area: Rect): Point[] {
-    const cameFrom = this.explore(from, area, to);
+  /** Shortest path inside an area, without the starting tile. Empty if there is none. Ghosts ignore walls. */
+  path(from: Point, to: Point, area: Rect, ghost = false): Point[] {
+    const cameFrom = this.explore(from, area, ghost, to);
     const path: Point[] = [];
     const start = this.index(from.x, from.y);
     let current = this.index(to.x, to.y);
@@ -105,13 +113,13 @@ export class Grid {
   }
 
   /** Every other tile that can be walked to without leaving the area. */
-  reachable(from: Point, area: Rect): Point[] {
-    const tiles = [...this.explore(from, area).keys()].slice(1);
+  reachable(from: Point, area: Rect, ghost = false): Point[] {
+    const tiles = [...this.explore(from, area, ghost).keys()].slice(1);
     return tiles.map((index) => this.tileAt(index));
   }
 
   /** Breadth-first search. Maps each visited tile to the one it was reached from, starting tile first. */
-  private explore(from: Point, area: Rect, goal?: Point): Map<number, number> {
+  private explore(from: Point, area: Rect, ghost: boolean, goal?: Point): Map<number, number> {
     const start = this.index(from.x, from.y);
     const target = goal && this.index(goal.x, goal.y);
     const cameFrom = new Map([[start, start]]);
@@ -121,7 +129,7 @@ export class Grid {
       const { x, y } = this.tileAt(current);
       for (const [dx, dy] of NEIGHBOURS) {
         const next = { x: x + dx, y: y + dy };
-        if (!contains(area, next) || this.isSolid(next.x, next.y)) continue;
+        if (!contains(area, next) || (!ghost && this.isSolid(next.x, next.y))) continue;
         const index = this.index(next.x, next.y);
         if (!cameFrom.has(index)) cameFrom.set(index, current);
       }

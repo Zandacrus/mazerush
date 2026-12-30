@@ -1,6 +1,6 @@
 import type { MonsterType, Point, Rect } from '../data/levels';
 import { BLIND_CHASE, MONSTERS, WANDER_HEIGHT, WANDER_WIDTH, type MonsterSpec } from '../data/monsters';
-import { createBody, moveBody, STEP, type Body } from './body';
+import { createBody, driftBody, moveBody, STEP, type Body } from './body';
 import { centreOf, contains, tileOf, type Grid } from './grid';
 import { pick, type Random } from './random';
 
@@ -57,7 +57,8 @@ export class Monster {
           ? { x: Math.sign(impulse.x), y: 0 }
           : { x: 0, y: Math.sign(impulse.y) };
     }
-    moveBody(this.grid, this.body, impulse.x, impulse.y);
+    if (this.spec.ghost) driftBody(this.body, impulse.x, impulse.y);
+    else moveBody(this.grid, this.body, impulse.x, impulse.y);
     if (Math.abs(this.body.vx) > 0.2) this.facingRight = this.body.vx > 0;
   }
 
@@ -97,7 +98,7 @@ export class Monster {
     if (tile.x === goal.x && tile.y === goal.y) {
       return { x: clamp((player.x - this.body.x) * CENTRING, CHASE_IMPULSE), y: clamp((player.y - this.body.y) * CENTRING, CHASE_IMPULSE) };
     }
-    const next = this.grid.path(tile, goal, this.detectionBox(tile))[0];
+    const next = this.grid.path(tile, goal, this.detectionBox(tile), this.spec.ghost)[0];
     if (!next) return { x: 0, y: 0 };
     const centre = centreOf(tile);
     return {
@@ -121,8 +122,8 @@ export class Monster {
   private newWanderPath(): Point[] {
     const tile = tileOf(this.body);
     if (!contains(this.wanderArea, tile)) this.wanderArea = this.newWanderArea();
-    const destination = pick(this.grid.reachable(tile, this.wanderArea), this.random);
-    return destination ? this.grid.path(tile, destination, this.wanderArea) : [];
+    const destination = pick(this.grid.reachable(tile, this.wanderArea, this.spec.ghost), this.random);
+    return destination ? this.grid.path(tile, destination, this.wanderArea, this.spec.ghost) : [];
   }
 
   private newWanderArea(): Rect {

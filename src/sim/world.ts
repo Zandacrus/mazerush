@@ -1,10 +1,21 @@
-import { BLAST_RADIUS, BOMB_FUSE, HOTBAR_SLOTS, ITEM_RADIUS, type ItemType } from '../data/items';
+import {
+  BLAST_RADIUS,
+  BOMB_FUSE,
+  GUN_SHOTS,
+  HOTBAR_SLOTS,
+  ITEM_RADIUS,
+  SHOT_OFFSET,
+  SHOTS_PER_GUN,
+  type ItemType,
+  type ShotType,
+} from '../data/items';
 import { FACTORY_HEIGHT, FACTORY_WIDTH, type FactoryData, type LevelData, type MonsterType, type Point } from '../data/levels';
-import { MONSTERS } from '../data/monsters';
-import { createBody, HALF_SIZE, moveBody, shiftBody, STEP, type Body } from './body';
+import { AXE_WEAKNESS, FULL_VISION, MONSTERS, SHORT_VISION, VISION_TIME } from '../data/monsters';
+import { circleTouchesBox, createBody, driftBody, HALF_SIZE, moveBody, shiftBody, STEP, type Body } from './body';
 import { centreOf, contains, Grid, tileOf } from './grid';
 import { Monster } from './monster';
 import { pick, type Random } from './random';
+import { Teleporters } from './teleporters';
 
 const PLAYER_IMPULSE = 3;
 const FUSE_STEPS = Math.round(BOMB_FUSE / STEP);
@@ -12,8 +23,16 @@ const FUSE_STEPS = Math.round(BOMB_FUSE / STEP);
 const SPAWN_DISTANCE = 5;
 /** Monsters are round when they push each other apart. */
 const MONSTER_DIAMETER = 0.882;
+const VISION_STEP = ((FULL_VISION - SHORT_VISION) / VISION_TIME) * STEP;
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
+const DIRECTIONS: Record<Facing, Point> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
 export type Status = 'playing' | 'won' | 'lost';
 
 export interface Item extends Point {
@@ -25,6 +44,18 @@ export interface Item extends Point {
   touched: boolean;
   /** Steps left until a placed bomb explodes. */
   fuse: number;
+  /** Shots left, if it is a gun. */
+  shots: number;
+}
+
+export interface Shot {
+  id: number;
+  type: ShotType;
+  body: Body;
+  /** Length 1. */
+  direction: Point;
+  /** The goblin that threw it, or null if the player fired it. */
+  thrower: Monster | null;
 }
 
 export interface Factory extends FactoryData {
@@ -38,17 +69,13 @@ export interface Player {
   /** Movement keys held right now: -1, 0 or 1 per axis. */
   move: Point;
   slots: (ItemType | null)[];
+  /** Shots left in the gun in each slot. */
+  shots: number[];
   selected: number;
 }
 
 function boxesTouch(a: Point, b: Point): boolean {
   return Math.abs(a.x - b.x) < HALF_SIZE * 2 && Math.abs(a.y - b.y) < HALF_SIZE * 2;
-}
-
-function circleTouchesBox(circle: Point, radius: number, box: Point, halfWidth: number, halfHeight: number): boolean {
-  const dx = Math.max(Math.abs(circle.x - box.x) - halfWidth, 0);
-  const dy = Math.max(Math.abs(circle.y - box.y) - halfHeight, 0);
-  return dx * dx + dy * dy < radius * radius;
 }
 
 const touchesItem = (body: Body, item: Item) => circleTouchesBox(item, ITEM_RADIUS, body, HALF_SIZE, HALF_SIZE);
@@ -61,20 +88,28 @@ export class World {
   factories: Factory[];
   monsters: Monster[] = [];
   items: Item[] = [];
+  shots: Shot[] = [];
+  /** Radius in tiles of the circle around the player that is not dark. */
+  vision = FULL_VISION;
+  /** Seconds played. */
+  time = 0;
+  private readonly teleporters: Teleporters;
   /** Called with the centre of every bomb blast, so it can be drawn. */
   onBlast: (centre: Point) => void = () => {};
   private nextId = 1;
 
   constructor(
-    level: LevelData,
+    readonly level: LevelData,
     private readonly random: Random = Math.random,
   ) {
     this.grid = new Grid(level);
+    this.teleporters = new Teleporters(level.teleporters);
     this.player = {
       body: createBody(level.start.x, level.start.y),
       facing: 'down',
       move: { x: 0, y: 0 },
       slots: Array<ItemType | null>(HOTBAR_SLOTS).fill(null),
+      shots: Array<number>(HOTBAR_SLOTS).fill(0),
       selected: 2,
     };
     this.factories = level.factories.map((factory) => ({
@@ -86,35 +121,50 @@ export class World {
   /** Advances the game by STEP seconds. */
   step(): void {
     if (this.status !== 'playing') return;
+    this.time += STEP;
     this.spawnMonsters();
     this.supplyItems();
+    this.teleporters.step(this.player.body, !this.isAnyChasing('raptorbot'));
     this.movePlayer();
     for (const monster of this.monsters) monster.step(this.player.body);
     this.separateMonsters();
+    this.throwAxes();
+    const hitByAxe = this.moveShots();
     this.pickUpItems();
     this.springTraps();
     const killedByBlast = this.burnFuses();
     this.monsters = this.monsters.filter((monster) => !monster.dead);
+    this.shots = this.shots.filter(({ thrower }) => !thrower?.dead);
+    this.changeVision();
 
     const caught = this.monsters.some((monster) => boxesTouch(monster.body, this.player.body));
     // Clearing the level wins even if the player dies in the same moment.
     if (this.factories.length === 0 && this.monsters.length === 0) this.status = 'won';
-    else if (killedByBlast || caught) this.status = 'lost';
+    else if (killedByBlast || hitByAxe || caught) this.status = 'lost';
   }
 
   selectSlot(slot: number): void {
     this.player.selected = (slot + HOTBAR_SLOTS) % HOTBAR_SLOTS;
   }
 
-  /** Places the selected item on the player's tile as a trap or a burning bomb. */
+  /** Fires the selected gun, or places the item on the player's tile as a trap or a burning bomb. */
   useSelected(): void {
+    const { body, facing, selected, shots, slots } = this.player;
+    const item = slots[selected];
+    const shot = item && GUN_SHOTS[item];
+    if (shot && this.status === 'playing') {
+      this.addShot(shot, body, DIRECTIONS[facing], null);
+      if (--shots[selected]! <= 0) slots[selected] = null;
+      return;
+    }
     const type = this.takeSelected();
     if (type) this.addItem(type, tileOf(this.player.body), true);
   }
 
   dropSelected(): void {
+    const shots = this.player.shots[this.player.selected]!;
     const type = this.takeSelected();
-    if (type) this.addItem(type, tileOf(this.player.body), false).touched = true;
+    if (type) Object.assign(this.addItem(type, tileOf(this.player.body), false), { touched: true, shots });
   }
 
   private takeSelected(): ItemType | null {
@@ -126,9 +176,26 @@ export class World {
   }
 
   private addItem(type: ItemType, tile: Point, placed: boolean): Item {
-    const item = { id: this.nextId++, type, ...centreOf(tile), placed, touched: false, fuse: FUSE_STEPS };
+    const item = {
+      id: this.nextId++,
+      type,
+      ...centreOf(tile),
+      placed,
+      touched: false,
+      fuse: FUSE_STEPS,
+      shots: SHOTS_PER_GUN,
+    };
     this.items.push(item);
     return item;
+  }
+
+  private addShot(type: ShotType, from: Point, direction: Point, thrower: Monster | null): void {
+    const body = createBody(from.x + direction.x * SHOT_OFFSET, from.y + direction.y * SHOT_OFFSET);
+    this.shots.push({ id: this.nextId++, type, body, direction, thrower });
+  }
+
+  private isAnyChasing(type: MonsterType): boolean {
+    return this.monsters.some((monster) => monster.type === type && monster.chasing);
   }
 
   private spawnMonsters(): void {
@@ -170,14 +237,15 @@ export class World {
   }
 
   private movePlayer(): void {
-    const { body, move } = this.player;
+    const { body } = this.player;
+    const move = this.teleporters.travelling ? { x: 0, y: 0 } : this.player.move;
     if (move.x !== 0) this.player.facing = move.x < 0 ? 'left' : 'right';
     if (move.y !== 0) this.player.facing = move.y < 0 ? 'up' : 'down';
     moveBody(this.grid, body, move.x * PLAYER_IMPULSE, move.y * PLAYER_IMPULSE);
   }
 
   private separateMonsters(): void {
-    const walking = this.monsters.filter((monster) => !monster.slide);
+    const walking = this.monsters.filter((monster) => !monster.slide && !monster.spec.ghost);
     walking.forEach((a, i) => {
       for (const b of walking.slice(i + 1)) {
         const dx = b.body.x - a.body.x;
@@ -197,6 +265,62 @@ export class World {
     });
   }
 
+  /** A chasing goblin always has one axe in the air, aimed at where the player was when it was thrown. */
+  private throwAxes(): void {
+    for (const goblin of this.monsters) {
+      if (goblin.type !== 'goblin' || !goblin.chasing) continue;
+      if (this.shots.some(({ thrower }) => thrower === goblin)) continue;
+      const dx = this.player.body.x - goblin.body.x;
+      const dy = this.player.body.y - goblin.body.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance === 0) continue;
+      const direction = { x: dx / distance, y: dy / distance };
+      const { x, y } = goblin.body;
+      // Right behind a wall the axe would break at once, so the goblin waits.
+      if (this.isBlocked({ x: x + direction.x * SHOT_OFFSET, y: y + direction.y * SHOT_OFFSET })) continue;
+      this.addShot('axe', goblin.body, direction, goblin);
+    }
+  }
+
+  /** Moves everything in the air. Returns true if an axe hit the player. */
+  private moveShots(): boolean {
+    let playerHit = false;
+    this.shots = this.shots.filter(({ type, body, direction, thrower }) => {
+      const impulse = this.level.bulletImpulse - (thrower ? AXE_WEAKNESS : 0);
+      driftBody(body, direction.x * impulse, direction.y * impulse);
+      if (thrower) {
+        if (!circleTouchesBox(body, ITEM_RADIUS, this.player.body, HALF_SIZE, HALF_SIZE)) return !this.isBlocked(body);
+        playerHit = true;
+        return false;
+      }
+      const target = this.monsters.find(
+        (monster) => !monster.dead && circleTouchesBox(body, ITEM_RADIUS, monster.body, HALF_SIZE, HALF_SIZE),
+      );
+      if (!target) return !this.isBlocked(body);
+      // The wrong monster stops the shot without being hurt.
+      if (GUN_SHOTS[target.spec.weapon] === type) target.dead = true;
+      return false;
+    });
+    return playerHit;
+  }
+
+  /** Whether a wall, factory or teleporter stops a shot here. */
+  private isBlocked(shot: Point): boolean {
+    const { x, y } = tileOf(shot);
+    for (let tileY = y - 1; tileY <= y + 1; tileY++) {
+      for (let tileX = x - 1; tileX <= x + 1; tileX++) {
+        if (!this.grid.isSolid(tileX, tileY)) continue;
+        if (circleTouchesBox(shot, ITEM_RADIUS, centreOf({ x: tileX, y: tileY }), 0.5, 0.5)) return true;
+      }
+    }
+    return this.teleporters.blocks(shot, ITEM_RADIUS);
+  }
+
+  private changeVision(): void {
+    const change = this.isAnyChasing('undead') ? -VISION_STEP : VISION_STEP;
+    this.vision = Math.min(FULL_VISION, Math.max(SHORT_VISION, this.vision + change));
+  }
+
   private pickUpItems(): void {
     const { body, slots } = this.player;
     this.items = this.items.filter((item) => {
@@ -205,6 +329,7 @@ export class World {
       const slot = slots.indexOf(null);
       if (touching && !item.touched && slot >= 0) {
         slots[slot] = item.type;
+        this.player.shots[slot] = item.shots;
         return false;
       }
       item.touched = touching;
