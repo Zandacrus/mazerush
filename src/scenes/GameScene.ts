@@ -1,17 +1,33 @@
 import Phaser from 'phaser';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../config';
-import { INSTRUCTIONS } from '../data/instructions';
+import { FAREWELL, INSTRUCTIONS } from '../data/instructions';
 import { LEVELS, type LevelData, type Point } from '../data/levels';
 import sprites from '../data/sprites.json';
 import { STEP, type Body } from '../sim/body';
 import { World, type Facing } from '../sim/world';
+import { Darkness } from '../ui/Darkness';
 import { Hotbar } from '../ui/Hotbar';
 import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay';
 
 type SpriteName = keyof typeof sprites;
 type Phase = 'instructions' | 'running' | 'paused' | 'over';
 
-const DEPTH = { floor: 0, walls: 1, factories: 2, items: 3, player: 4, monsters: 5, blast: 6, hotbar: 10 };
+const DEPTH = {
+  floor: 0,
+  walls: 1,
+  factories: 2,
+  teleporters: 2,
+  items: 3,
+  player: 4,
+  monsters: 5,
+  shots: 6,
+  blast: 7,
+  darkness: 8,
+  hotbar: 10,
+};
+
+/** Blades and flying axes turn twice a second, counterclockwise. */
+const SPIN = -4 * Math.PI;
 
 /** The camera covers 99% of the distance to the player in one second. */
 const CAMERA_SPEED = Math.log(100);
@@ -43,10 +59,13 @@ export class GameScene extends Phaser.Scene {
   private camera: Point = { x: 0, y: 0 };
   private player!: Phaser.GameObjects.Image;
   private hotbar!: Hotbar;
+  private darkness!: Darkness;
   /** Pictures of everything that comes and goes, by id. */
   private pictures = new Map<string, Phaser.GameObjects.Image>();
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
   private lastWheel = 0;
+  /** The part of the map on the screen, in pixels. */
+  private readonly screen = new Phaser.Geom.Rectangle();
 
   constructor() {
     super('Game');
@@ -66,6 +85,7 @@ export class GameScene extends Phaser.Scene {
     this.drawMap();
     this.player = this.addPicture('player-down', this.level.start, DEPTH.player);
     this.hotbar = new Hotbar(this, DEPTH.hotbar);
+    this.darkness = new Darkness(this, DEPTH.darkness);
     this.camera = this.cameraTarget();
     this.readControls();
     this.draw(1);
@@ -89,7 +109,14 @@ export class GameScene extends Phaser.Scene {
     if (this.world.status !== 'playing') {
       this.phase = 'over';
       const result = this.world.status;
-      const show = () => showEnd(result, () => this.scene.restart({ level: this.level.id }));
+      const { id } = this.level;
+      const play = (level: number) => () => this.scene.restart({ level });
+      const show = () =>
+        showEnd(result, {
+          onAgain: play(id),
+          onNext: result === 'won' && id < LEVELS.length ? play(id + 1) : undefined,
+          message: result === 'won' && id === LEVELS.length ? FAREWELL : [],
+        });
       // Let the player see a blast that decided the game.
       this.time.delayedCall(Math.max(0, this.blastEnd - performance.now()), show);
     }
@@ -174,7 +201,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawMap(): void {
-    const { floor, floorTiles, walls } = this.level;
+    const { floor, floorTiles, teleporters, walls } = this.level;
     // A blitter draws many copies of one picture very cheaply.
     const layers = floorTiles.map((tile) => this.add.blitter(0, 0, `tile-${tile}`).setDepth(DEPTH.floor));
     floor.forEach((row, y) => {
@@ -188,6 +215,9 @@ export class GameScene extends Phaser.Scene {
         if (tile === '#') bushes.create(x * TILE_SIZE - margin, y * TILE_SIZE - margin);
       });
     });
+    for (const { style, ends } of teleporters) {
+      for (const end of ends) this.addPicture(`teleporter-${style}`, end, DEPTH.teleporters);
+    }
   }
 
   private addPicture(name: SpriteName, { x, y }: Point, depth: number): Phaser.GameObjects.Image {
@@ -200,7 +230,7 @@ export class GameScene extends Phaser.Scene {
 
   /** @param blend how far the current moment lies between the last two steps, from 0 to 1 */
   private draw(blend: number): void {
-    const { player, factories, items, monsters } = this.world;
+    const { player, factories, items, monsters, shots, time, vision } = this.world;
     this.player.setTexture(PLAYER_SPRITES[player.facing]).setFlipX(player.facing === 'right');
     this.place(this.player, player.body, blend);
 
@@ -216,12 +246,18 @@ export class GameScene extends Phaser.Scene {
     }
     for (const item of items) {
       const name = `${item.placed ? 'used' : 'item'}-${item.type}` as SpriteName;
-      show(`item ${item.id}`, name, item, DEPTH.items);
+      const picture = show(`item ${item.id}`, name, item, DEPTH.items);
+      if (name === 'used-blade') picture.setRotation(time * SPIN);
     }
     for (const monster of monsters) {
       const picture = show(`monster ${monster.id}`, `monster-${monster.type}`, monster.body, DEPTH.monsters);
       picture.setFlipX(monster.facingRight !== monster.spec.facesRight);
       this.place(picture, monster.body, blend);
+    }
+    for (const { id, type, body, direction } of shots) {
+      const picture = show(`shot ${id}`, `shot-${type}`, body, DEPTH.shots);
+      picture.setRotation(type === 'axe' ? time * SPIN : Math.atan2(direction.y, direction.x));
+      this.place(picture, body, blend);
     }
     for (const [id, picture] of this.pictures) {
       if (present.has(id)) continue;
@@ -229,11 +265,11 @@ export class GameScene extends Phaser.Scene {
       this.pictures.delete(id);
     }
 
-    this.hotbar.update(player);
-    this.cameras.main.setScroll(
-      Math.round(this.camera.x * TILE_SIZE - SCREEN_WIDTH / 2),
-      Math.round(this.camera.y * TILE_SIZE - SCREEN_HEIGHT / 2),
-    );
+    const left = Math.round(this.camera.x * TILE_SIZE - SCREEN_WIDTH / 2);
+    const top = Math.round(this.camera.y * TILE_SIZE - SCREEN_HEIGHT / 2);
+    this.cameras.main.setScroll(left, top);
+    this.screen.setTo(left, top, SCREEN_WIDTH, SCREEN_HEIGHT);
+    this.hotbar.update(player, this.darkness.update(this.player, vision, this.screen));
   }
 
   private place(picture: Phaser.GameObjects.Image, body: Body, blend: number): void {

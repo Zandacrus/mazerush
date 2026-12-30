@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../config';
+import { LEVELS } from '../data/levels';
 import sprites from '../data/sprites.json';
 
 const UI_IMAGES = ['ui-hotbar', 'ui-slot', 'ui-slot-selected'];
@@ -19,6 +20,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.scene.start('Game', { level: 1 });
+    // For testing, ?level=4 in the address starts at that level.
+    const wanted = Number(new URLSearchParams(window.location.search).get('level'));
+    this.scene.start('Game', { level: LEVELS.some(({ id }) => id === wanted) ? wanted : 1 });
   }
 }
