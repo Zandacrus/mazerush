@@ -82,6 +82,14 @@ body {
   background: #d49f37;
 }
 
+#overlay button.next {
+  background: #40d437;
+}
+
+#overlay .message {
+  max-width: calc(560 * var(--u));
+}
+
 #overlay.instructions {
   background: rgb(26 26 26 / 50%);
 }
@@ -107,6 +115,8 @@ body {
   justify-content: center;
   align-items: flex-end;
   gap: calc(70 * var(--u));
+  /* Factory pictures reach above the others. */
+  margin-top: calc(24 * var(--u));
 }
 
 #overlay figure {

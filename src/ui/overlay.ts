@@ -59,7 +59,19 @@ export function showPause(onResume: () => void): void {
   show('pause', element('div', 'panel', element('h1', '', 'MAZE RUSH'), button('Resume', 'stone', onResume)));
 }
 
-export function showEnd(result: 'won' | 'lost', onAgain: () => void): void {
-  const headline = result === 'won' ? 'You Won!' : 'You Lost!';
-  show(result, element('h1', '', headline), element('div', 'buttons', button('Play Again', 'again', onAgain)));
+interface EndOptions {
+  onAgain: () => void;
+  onNext?: () => void;
+  message?: string[];
+}
+
+export function showEnd(result: 'won' | 'lost', { onAgain, onNext, message = [] }: EndOptions): void {
+  const buttons = [button('Play Again', 'again', onAgain)];
+  if (onNext) buttons.unshift(button('Next Level', 'next', onNext));
+  show(
+    result,
+    element('h1', '', result === 'won' ? 'You Won!' : 'You Lost!'),
+    ...(message.length > 0 ? [element('div', 'message', ...message.map((line) => element('p', '', line)))] : []),
+    element('div', 'buttons', ...buttons),
+  );
 }
