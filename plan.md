@@ -102,9 +102,9 @@ Each step ends in something checkable and is made of several small commits.
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | **Setup:** git, Vite, TypeScript, Phaser, test runner, `.gitignore` | An empty scene runs and builds |
-| 2 | **Extraction:** level JSON, resized sprites, converted audio | Wall, floor and factory counts match the scenes; assets total under 5 MB |
-| 3 | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. **→ Remind the user about the bomb explosion visual (8.8)** |
+| 1 ✅ | **Setup:** git, Vite, TypeScript, Phaser, test runner, `.gitignore` | An empty scene runs and builds |
+| 2 ✅ | **Extraction:** level JSON, resized sprites, converted audio | Wall, floor and factory counts match the scenes; assets total under 5 MB |
+| 3 ✅ | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. **→ Remind the user about the bomb explosion visual (8.8)** |
 | 4 | **Levels 2–3:** Wild Sniffer, Goblin, guns, axes | Both levels can be won |
 | 5 | **Levels 4–6:** Spook, teleporters, Raptorbot, Undead, vision circle | All six levels can be won |
 | 6 | **Menus and sound:** main menu, pause, victory, defeat, all sounds, animations | Matches the original flow |
