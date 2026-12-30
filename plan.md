@@ -41,7 +41,7 @@ Already tested: a script rebuilt full images of all 6 levels (walls, floor, fact
 ## 4. Architecture
 
 ```
-tools/        export-levels.py, process-assets   (run by hand, output is committed)
+tools/        export-levels.py, process-assets.py   (run by hand, output is committed)
 public/       sprites, audio
 src/data/     level1–6.json, monsters.ts, items.ts   (all tuning values)
 src/sim/      pure game logic, no Phaser: world, player, monsters, factories,
@@ -97,6 +97,8 @@ Needed because it runs in a browser:
 ## 6. Build steps
 
 Each step ends in something checkable and is made of several small commits.
+
+**Status (2026-12-30): steps 1 and 2 are done, step 3 is next.** Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
 
 | # | Step | Done when |
 |---|---|---|
