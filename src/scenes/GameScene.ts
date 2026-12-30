@@ -11,7 +11,7 @@ import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay
 type SpriteName = keyof typeof sprites;
 type Phase = 'instructions' | 'running' | 'paused' | 'over';
 
-const DEPTH = { floor: 0, walls: 1, factories: 2, items: 3, player: 4, monsters: 5, hotbar: 10 };
+const DEPTH = { floor: 0, walls: 1, factories: 2, items: 3, player: 4, monsters: 5, blast: 6, hotbar: 10 };
 
 /** The camera covers 99% of the distance to the player in one second. */
 const CAMERA_SPEED = Math.log(100);
@@ -19,6 +19,10 @@ const CAMERA_SPEED = Math.log(100);
 const LONGEST_FRAME = 0.1;
 /** Trackpads send a stream of tiny scroll events; a mouse wheel sends one per notch. */
 const WHEEL_PAUSE_MS = 80;
+
+/** A blast reaches the bomb's own tile and the 8 around it. */
+const BLAST_SIZE = 3 * TILE_SIZE;
+const BLAST_MS = 450;
 
 const PLAYER_SPRITES: Record<Facing, SpriteName> = {
   up: 'player-up',
@@ -33,6 +37,8 @@ export class GameScene extends Phaser.Scene {
   private world!: World;
   private phase: Phase = 'instructions';
   private lastFrame = 0;
+  /** Time at which the last blast has faded. */
+  private blastEnd = 0;
   private unusedTime = 0;
   private camera: Point = { x: 0, y: 0 };
   private player!: Phaser.GameObjects.Image;
@@ -50,7 +56,9 @@ export class GameScene extends Phaser.Scene {
     this.level = LEVELS[level - 1]!;
     this.world = new World(this.level);
     this.phase = 'instructions';
+    this.world.onBlast = (centre) => this.showBlast(centre);
     this.unusedTime = 0;
+    this.blastEnd = 0;
     this.pictures = new Map();
   }
 
@@ -80,8 +88,27 @@ export class GameScene extends Phaser.Scene {
     this.draw(this.unusedTime / STEP);
     if (this.world.status !== 'playing') {
       this.phase = 'over';
-      showEnd(this.world.status, () => this.scene.restart({ level: this.level.id }));
+      const result = this.world.status;
+      const show = () => showEnd(result, () => this.scene.restart({ level: this.level.id }));
+      // Let the player see a blast that decided the game.
+      this.time.delayedCall(Math.max(0, this.blastEnd - performance.now()), show);
     }
+  }
+
+  /** Lights up exactly the tiles that a bomb hits. */
+  private showBlast({ x, y }: Point): void {
+    this.blastEnd = performance.now() + BLAST_MS;
+    const centre = [x * TILE_SIZE, y * TILE_SIZE] as const;
+    const area = this.add.rectangle(...centre, BLAST_SIZE, BLAST_SIZE, 0xff7a1a, 0.75).setDepth(DEPTH.blast);
+    const flash = this.add.circle(...centre, BLAST_SIZE / 2, 0xfff0b0, 0.95).setDepth(DEPTH.blast).setScale(0.3);
+    this.tweens.add({ targets: flash, scale: 1, duration: BLAST_MS / 3, ease: 'Cubic.easeOut' });
+    this.tweens.add({
+      targets: [area, flash],
+      alpha: 0,
+      duration: BLAST_MS,
+      ease: 'Quad.easeIn',
+      onComplete: () => [area, flash].forEach((shape) => shape.destroy()),
+    });
   }
 
   private run(): void {
