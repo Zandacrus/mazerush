@@ -1,0 +1,8 @@
+1. The original Unity Game codebase is in ./Mazerush-org/.
+2. The goal of this project is to create a working web version of this game that later can be safely hosted so many players can play it.
+3. Only do what the user has asked to do in the prompt, don't chase completing the whole goal at once.
+4. Create the new github repo with name mazerush (ask me if you need gh access, use arkanil.paul.work@gmail.com as the only author to all commits, also make small commits just like human developers do). I would later import the repo in vercel free hobby account to host it.
+5. While using subagents, you must use suitable models at suitable effort levels subject to the given task to that agent such that the quality of the work is not compromised, but also tokens are not wasted with an over qualified model or effort level. Always review a subagents task before accepting it, respawn it any number of times until the quality of work is satisfactory.
+6. Where to look in the original codebase (actual folder: `./MazeRush-org/`). Read `./game-mechanics.md` (rules, levels, values) and `./plan.md` (how to build it) first.
+   - Look: `Assets/Scripts/` (all game logic, ~2.8k lines), `Assets/Scenes/Level 1-6.unity` and `Main Menu.unity` (the real level data and tuning values; 0.6-1.2 MB YAML each, so extract with a script or grep, never read whole), `Assets/Sprites/`, `Assets/Sounds/`, `Assets/Tiles/`. Sprite scale (`spritePixelsToUnits`) is in each image's `.meta`.
+   - Skip: `Library/` (1.7 GB cache), `Logs/`, `obj/`, `_packages/`, `UserSettings/`, `*.csproj`, `*.sln`, `Assets/TextMesh Pro/`, `Assets/Prefabs/` (not linked to the scenes, so values may be stale), and the scenes `All`, `End`, `Temp`, `Temp2` (not in the build).
