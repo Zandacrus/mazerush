@@ -8,10 +8,10 @@ A maze action game for the browser: blow up the monster factories, trap the mons
 
 | Key | Action |
 |---|---|
-| WASD or arrow keys | Move |
-| Mouse wheel or `1`–`5` | Select a slot |
-| Left click | Use the selected item |
-| Right click | Drop the selected item |
+| WASD | Move |
+| Mouse wheel, `←` `→` or `1`–`5` | Select a slot |
+| Left click or `↓` | Use the selected item |
+| Right click or `↑` | Drop the selected item |
 | `Esc` or `P` | Pause |
 
 ## Run it

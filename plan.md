@@ -95,6 +95,7 @@ Needed because it runs in a browser:
 - Right-click menu and page scrolling are disabled over the game.
 - The game pauses itself when the tab loses focus.
 - Sound starts after the first click (browser rule).
+- The arrow keys work the hotbar instead of moving the player, as the user asked: `←` `→` select, `↓` uses, `↑` drops. Only WASD moves.
 - Extra keys: `1`–`5` select a slot (trackpads have no wheel) and `P` also pauses (Esc leaves full screen).
 
 ## 6. Build steps

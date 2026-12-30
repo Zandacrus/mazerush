@@ -24,6 +24,8 @@ The camera shows about 17.8 × 10 tiles, follows the player smoothly and stops a
 | Right click | Drop the selected item on the current tile |
 | Esc | Close instructions / pause / resume |
 
+In the web version only WASD moves; the arrow keys work the hotbar (`←` `→` select, `↓` use, `↑` drop).
+
 Guns fire in the direction the player last moved, **not** at the mouse.
 
 ## 3. Items
