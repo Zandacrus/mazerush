@@ -5,6 +5,7 @@ import { LEVELS, type LevelData, type Point } from '../data/levels';
 import sprites from '../data/sprites.json';
 import { STEP, type Body } from '../sim/body';
 import { World, type Facing } from '../sim/world';
+import { Counter } from '../ui/Counter';
 import { Darkness } from '../ui/Darkness';
 import { Hotbar } from '../ui/Hotbar';
 import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay';
@@ -24,6 +25,7 @@ const DEPTH = {
   blast: 7,
   darkness: 8,
   hotbar: 10,
+  counter: 10,
 };
 
 /** Blades and flying axes turn twice a second, counterclockwise. */
@@ -60,6 +62,8 @@ export class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private hotbar!: Hotbar;
   private darkness!: Darkness;
+  /** Appears when the instructions close. */
+  private counter?: Counter;
   /** Pictures of everything that comes and goes, by id. */
   private pictures = new Map<string, Phaser.GameObjects.Image>();
   private keys!: Record<'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
@@ -79,6 +83,7 @@ export class GameScene extends Phaser.Scene {
     this.unusedTime = 0;
     this.blastEnd = 0;
     this.pictures = new Map();
+    this.counter = undefined;
   }
 
   create(): void {
@@ -140,6 +145,7 @@ export class GameScene extends Phaser.Scene {
 
   private run(): void {
     hideOverlay();
+    this.counter ??= new Counter(this, this.level, DEPTH.counter);
     this.lastFrame = performance.now();
     this.phase = 'running';
   }
@@ -276,6 +282,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setScroll(left, top);
     this.screen.setTo(left, top, SCREEN_WIDTH, SCREEN_HEIGHT);
     this.hotbar.update(player, this.darkness.update(this.player, vision, this.screen));
+    this.counter?.update(this.world);
   }
 
   private place(picture: Phaser.GameObjects.Image, body: Body, blend: number): void {
