@@ -62,7 +62,7 @@ export class GameScene extends Phaser.Scene {
   private darkness!: Darkness;
   /** Pictures of everything that comes and goes, by id. */
   private pictures = new Map<string, Phaser.GameObjects.Image>();
-  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
   private lastWheel = 0;
   /** The part of the map on the screen, in pixels. */
   private readonly screen = new Phaser.Geom.Rectangle();
@@ -153,15 +153,11 @@ export class GameScene extends Phaser.Scene {
 
   private readControls(): void {
     const keyboard = this.input.keyboard!;
-    this.keys = keyboard.addKeys(
-      { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' },
-      false,
-    ) as typeof this.keys;
+    this.keys = keyboard.addKeys({ w: 'W', a: 'A', s: 'S', d: 'D' }, false) as typeof this.keys;
     keyboard.on('keydown', ({ key, repeat }: KeyboardEvent) => {
       if (repeat) return;
       if (key === 'Escape' || key.toLowerCase() === 'p') this.togglePause(key === 'Escape');
-      const slot = Number(key) - 1;
-      if (this.phase === 'running' && slot >= 0 && slot < this.world.player.slots.length) this.world.selectSlot(slot);
+      else if (this.phase === 'running') this.useHotbarKey(key);
     });
 
     this.input.mouse?.disableContextMenu();
@@ -192,11 +188,21 @@ export class GameScene extends Phaser.Scene {
     else if (this.phase === 'paused' || (this.phase === 'instructions' && isEscape)) this.run();
   }
 
+  private useHotbarKey(key: string): void {
+    const { selected, slots } = this.world.player;
+    if (key === 'ArrowLeft') this.world.selectSlot(selected - 1);
+    else if (key === 'ArrowRight') this.world.selectSlot(selected + 1);
+    else if (key === 'ArrowDown') this.world.useSelected();
+    else if (key === 'ArrowUp') this.world.dropSelected();
+    const slot = Number(key) - 1;
+    if (slot >= 0 && slot < slots.length) this.world.selectSlot(slot);
+  }
+
   private readMovement(): Point {
-    const { up, down, left, right, w, a, s, d } = this.keys;
+    const { w, a, s, d } = this.keys;
     return {
-      x: Number(right.isDown || d.isDown) - Number(left.isDown || a.isDown),
-      y: Number(down.isDown || s.isDown) - Number(up.isDown || w.isDown),
+      x: Number(d.isDown) - Number(a.isDown),
+      y: Number(s.isDown) - Number(w.isDown),
     };
   }
 
