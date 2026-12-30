@@ -48,7 +48,7 @@ Walking over an item picks it up if a slot is free. A dropped item can be picked
 - Occupy 3 × 2 tiles and block movement.
 - Each monster type has a cap on living monsters: **2, or 3 for Undead**. The cap is **shared across the whole level**: two Rhino factories still give 2 rhinos in total, not 4.
 - While a factory of that type stands, a killed monster is replaced immediately, at a random free tile near the factory (16 × 14 area for Rhino, 10 × 8 for others). So killing monsters before their factory gives no lasting progress.
-- Monsters never spawn in a fixed zone around the player's *starting* point: 16 × 16 in Level 1, 12 × 20 in Levels 2–4, 5 × 3 in Levels 5–6. Near a map edge the zone shifts inward instead of shrinking; see the maps in `plan.md` section 10.
+- Monsters never spawn in a fixed zone around the player's *starting* point: 16 × 16 in Level 1, 12 × 20 in Levels 2–3, 12 × 15 in Level 4 (see 8.14), 5 × 3 in Levels 5–6. Near a map edge the zone shifts inward instead of shrinking; see the maps in `plan.md` section 10.
 
 ## 5. Monsters
 
@@ -102,13 +102,14 @@ Positions are tile coordinates (x right, y up; the map centre is about 0,0). All
 | 5 | Factory "strength" and "monsters spawned on destruction" have no effect; one bomb destroys any factory | Keep: one bomb, nothing spawned |
 | 6 | Items on the floor and teleporters block a monster's line of sight | Change: items never block it; teleporters still do |
 | 7 | Sniffer and Raptorbot share the blade supply: up to 2 blades exist at once in L5–L6, and a used blade is replaced immediately | Keep: the player never runs short |
-| 8 | The bomb has a sound but no explosion visual | Add later: remind the user once the prototype works |
+| 8 | The bomb has a sound but no explosion visual | Added: a short flash over the 3 × 3 tiles it hits |
 | 9 | Dying in the same moment the last monster dies counts as a win | Keep |
 | 10 | All teleporters are off while a Raptorbot chases (including the 2 s after losing sight) and come back on when it stops or dies. The L5 text says only "in its vicinity". | Keep: whole map |
 | 11 | One Level 4 Spook factory (left side) has the other one's tile area copied in, so monsters and items can spawn under it | Fix: it blocks its own tiles |
 | 12 | Detection boxes with an even size are off-centre by half a tile | Change: odd × odd, monster on the centre tile, rounded up. Rhino 17 × 11; Wild Sniffer, Spook, Undead 9 × 7; Goblin, Raptorbot 11 × 9 |
 | 13 | The dark hotbar border disappears on the black screen while an Undead limits vision | Change: border turns white during that time |
-| 14 | The Level 4 Wild Sniffer factory never produces a monster: every tile it could use lies inside the player's safe zone, so its script fails on each frame | **Open question for the user, before step 4** |
+| 14 | The Level 4 Wild Sniffer factory never produces a monster: every tile it could use lies inside the player's safe zone | Fix: the safe zone starts right below that factory (12 × 15 instead of 12 × 20) |
+| 15 | A replacement monster can appear on top of the player and kill them at once | Fix: new monsters appear at least 5 tiles away; if no such tile is free, the factory waits |
 
 ## 9. Scope
 

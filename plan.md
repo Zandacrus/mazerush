@@ -85,7 +85,10 @@ Everything else follows `game-mechanics.md` sections 1–7.
 | 8.10 Raptorbot | All teleporters are off while at least one Raptorbot is chasing (including the 2 s after losing sight), and back on when none is |
 | Detection boxes | Always odd × odd with the monster on the centre tile. Even sizes are rounded up: Rhino 17 × 11, Wild Sniffer / Spook / Undead 9 × 7, Goblin / Raptorbot 11 × 9 |
 | Hotbar border | The border image is dark, so it is exported as a white shape and coloured in code: dark normally, white whenever the vision circle is smaller than the full screen, so it stays readable on black |
+| 8.8 Bomb | A short flash shows the 3 × 3 tiles it hits; if it decides the game, the end screen waits for it |
 | 8.11 Level 4 Spook factory | Blocks the tiles it really stands on |
+| 8.14 Level 4 safe zone | Starts right below the Wild Sniffer factory, so that factory works |
+| 8.15 New monsters | Appear at least 5 tiles away from the player |
 | 8.5, 8.7, 8.9 | Unchanged |
 
 Needed because it runs in a browser:
@@ -104,7 +107,7 @@ Each step ends in something checkable and is made of several small commits.
 |---|---|---|
 | 1 ✅ | **Setup:** git, Vite, TypeScript, Phaser, test runner, `.gitignore` | An empty scene runs and builds |
 | 2 ✅ | **Extraction:** level JSON, resized sprites, converted audio | Wall, floor and factory counts match the scenes; assets total under 5 MB |
-| 3 ✅ | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. **→ Remind the user about the bomb explosion visual (8.8)** |
+| 3 ✅ | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. |
 | 4 | **Levels 2–3:** Wild Sniffer, Goblin, guns, axes | Both levels can be won |
 | 5 | **Levels 4–6:** Spook, teleporters, Raptorbot, Undead, vision circle | All six levels can be won |
 | 6 | **Menus and sound:** main menu, pause, victory, defeat, all sounds, animations | Matches the original flow |
@@ -124,14 +127,14 @@ Each step ends in something checkable and is made of several small commits.
 - Vercel Hobby is for **non-commercial** use only: no ads or payments on that plan.
 - All commits use `arkanil.paul.work@gmail.com` as the only author, with no co-author lines.
 
-## 8. Publishing: decided and open
+## 8. Publishing
 
 - **Repo:** public, under the GitHub account `Zandacrus`.
-- **Assets:** the user does not have the rights to some of the original art and sounds, and plans to recreate them once the game is in a very good state. A public repo or site would distribute them, and git history keeps old files, so **nothing is pushed or deployed until this is settled.** New files only need to keep the same names in `public/sprites` and `public/audio`.
+- **Assets:** some of the original art and sounds belong to other people. The user decided (2026-12-30) to publish everything with a thank-you in `README.md`, for prototyping only, and to replace them once the game is in a very good state. New files only need to keep the same names in `public/sprites` and `public/audio`. Add the thank-you to the main menu in step 6.
 
 ## 9. Later, not in this plan
 
-Bomb explosion visual (8.8, reminder after step 3), touch controls, saved progress, new levels, multiplayer.
+Touch controls, saved progress, new levels, multiplayer.
 
 ## 10. Reference pictures (confirmed by the user)
 
