@@ -2,7 +2,7 @@
 
 A maze action game for the browser: blow up the monster factories, trap the monsters, and don't get caught. It is a web version of an earlier Unity game.
 
-**Work in progress:** all six levels are playable. The main menu and sound are still to come.
+**Work in progress:** all six levels are playable, with a main menu, music and sound.
 
 ## Controls
 
@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Add `?level=4` to the address to start at that level.
+Add `?level=4` to the address to skip the menu and start at that level.
 
 `npm test` runs the tests and `npm run build` creates the website in `dist/`.
 

@@ -88,6 +88,9 @@ Everything else follows `game-mechanics.md` sections 1–7.
 | Hotbar border | The border image is dark, so it is exported as a white shape and coloured in code: dark normally, white whenever the vision circle is smaller than the full screen, so it stays readable on black |
 | Counter (new, user request) | Bar at the top: factories left in total, living monsters per type. The factory pictures look too similar when small to count them per type |
 | Factory hints (new, user request) | Round signs with a tip point to every factory out of sight, in a straight line, not along the maze. The nearest is larger and golden. They stay visible while an Undead limits vision |
+| Main menu | No Exit button, because a website cannot close its own tab |
+| Chase sounds | One per monster type, however many are chasing. It fades out when they give up or die |
+| Pausing | Music and sounds continue where they stopped, instead of starting over |
 | 8.8 Bomb | A short flash shows the 3 × 3 tiles it hits; if it decides the game, the end screen waits for it |
 | 8.11 Level 4 Spook factory | Blocks the tiles it really stands on |
 | 8.14 Level 4 safe zone | Starts right below the Wild Sniffer factory, so that factory works |
@@ -105,7 +108,7 @@ Needed because it runs in a browser:
 
 Each step ends in something checkable and is made of several small commits.
 
-**Status (2026-12-30): steps 1 to 5 are done, step 6 is next.** For testing, `?level=4` in the address starts at that level. Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
+**Status (2026-12-31): steps 1 to 6 are done, step 7 is next.** For testing, `?level=4` in the address starts at that level. Images and sounds total 2.7 MB. Rebuild the data with `tools/export-levels.py` and `tools/process-assets.py`; both need the original project folder.
 
 | # | Step | Done when |
 |---|---|---|
@@ -114,7 +117,7 @@ Each step ends in something checkable and is made of several small commits.
 | 3 ✅ | **Level 1:** movement, camera, items, hotbar, bomb, factory, Rhino, win/lose, instructions | **Working prototype:** Level 1 playable start to finish. |
 | 4 ✅ | **Levels 2–3:** Wild Sniffer, Goblin, guns, axes | Both levels can be won |
 | 5 ✅ | **Levels 4–6:** Spook, teleporters, Raptorbot, Undead, vision circle | All six levels can be won |
-| 6 | **Menus and sound:** main menu, pause, victory, defeat, all sounds, animations | Matches the original flow |
+| 6 ✅ | **Menus and sound:** main menu, pause, victory, defeat, all sounds, animations | Matches the original flow |
 | 7 | **Release check:** Chrome, Firefox, Edge, Safari; 60 fps in Level 6; user play-through | You approve the feel |
 | 8 | **Publish:** GitHub repo, Vercel import | Public link works |
 
@@ -134,7 +137,7 @@ Each step ends in something checkable and is made of several small commits.
 ## 8. Publishing
 
 - **Repo:** public, under the GitHub account `Zandacrus`.
-- **Assets:** some of the original art and sounds belong to other people. The user decided (2026-12-30) to publish everything with a thank-you in `README.md`, for prototyping only, and to replace them once the game is in a very good state. New files only need to keep the same names in `public/sprites` and `public/audio`. Add the thank-you to the main menu in step 6.
+- **Assets:** some of the original art and sounds belong to other people. The user decided (2026-12-30) to publish everything with a thank-you in `README.md`, for prototyping only, and to replace them once the game is in a very good state. New files only need to keep the same names in `public/sprites` and `public/audio`. The thank-you is also on the main menu (`THANKS` in `src/data/instructions.ts`).
 
 ## 9. Later, not in this plan
 
