@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../config';
-import { FAREWELL, INSTRUCTIONS } from '../data/instructions';
+import { FAREWELL } from '../data/instructions';
 import { LEVELS, type LevelData, type Point } from '../data/levels';
 import sprites from '../data/sprites.json';
 import { STEP, type Body } from '../sim/body';
@@ -98,7 +98,7 @@ export class GameScene extends Phaser.Scene {
     this.camera = this.cameraTarget();
     this.readControls();
     this.draw(1);
-    showInstructions(INSTRUCTIONS[this.level.id] ?? [], () => this.run());
+    showInstructions(this.level, () => this.run());
   }
 
   override update(): void {

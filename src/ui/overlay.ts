@@ -1,4 +1,6 @@
-import type { Instructions } from '../data/instructions';
+import { CONTROLS, INSTRUCTIONS, type Card } from '../data/instructions';
+import type { LevelData } from '../data/levels';
+import { MONSTERS } from '../data/monsters';
 
 /** The screens on top of the game. They are plain HTML, so text wraps, scrolls and stays sharp. */
 type Screen = 'instructions' | 'pause' | 'won' | 'lost';
@@ -36,23 +38,45 @@ export function hideOverlay(): void {
   root.replaceChildren();
 }
 
-export function showInstructions(content: Instructions, onStart: () => void): void {
-  const text = element('div', 'text');
+function picture(sprite: string): HTMLImageElement {
+  const image = element('img', sprite.startsWith('factory-') ? 'factory' : '');
+  image.src = `/sprites/${sprite}.webp`;
+  image.alt = '';
+  return image;
+}
+
+function controlsList(): HTMLElement {
+  const rows = CONTROLS.map(({ keys, action }) =>
+    element('div', '', element('span', '', ...keys.map((key) => element('kbd', '', key))), action),
+  );
+  return element('div', 'controls', ...rows);
+}
+
+/** Reminds the player which weapon kills the monsters that earlier levels introduced. */
+function weaponList({ factories }: LevelData, cards: Card[]): HTMLElement | null {
+  const known = [...new Set(factories.map(({ type }) => type))].filter(
+    (type) => !cards.some(({ sprite }) => sprite === `monster-${type}`),
+  );
+  if (known.length === 0) return null;
+  const pairs = known.map((type) =>
+    element('span', 'pair', picture(`item-${MONSTERS[type].weapon}`), 'kills', picture(`monster-${type}`)),
+  );
+  return element('div', 'weapons', element('b', '', 'Also here:'), ...pairs);
+}
+
+export function showInstructions(level: LevelData, onStart: () => void): void {
+  const { title, intro, showControls, cards, tips } = INSTRUCTIONS[level.id]!;
+  const text = element('div', 'text', element('p', 'intro', intro));
   text.tabIndex = 0;
-  for (const block of content) {
-    if (typeof block === 'string') {
-      text.append(element('p', '', block));
-      continue;
-    }
-    const figures = block.map(({ sprite, label }) => {
-      const image = element('img', '');
-      image.src = `/sprites/${sprite}.webp`;
-      image.alt = '';
-      return element('figure', '', image, element('figcaption', '', label));
-    });
-    text.append(element('div', 'figures', ...figures));
-  }
-  show('instructions', element('h1', '', 'Instructions'), text, button('Start', 'stone', onStart));
+  if (showControls) text.append(controlsList());
+  const cardList = cards.map(({ sprite, name, text: about }) =>
+    element('div', 'card', picture(sprite), element('p', '', element('b', '', name), about)),
+  );
+  text.append(element('div', 'cards', ...cardList));
+  const weapons = weaponList(level, cards);
+  if (weapons) text.append(weapons);
+  text.append(element('ul', '', ...tips.map((tip) => element('li', '', tip))));
+  show('instructions', element('h1', '', title), text, button('Start', 'stone', onStart));
 }
 
 export function showPause(onResume: () => void): void {
