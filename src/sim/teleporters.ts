@@ -31,7 +31,9 @@ export class Teleporters {
     return this.trip !== null;
   }
 
-  step(player: Body, enabled: boolean): void {
+  /** Returns true if a trip starts. */
+  step(player: Body, enabled: boolean): boolean {
+    let departed = false;
     if (this.trip) {
       this.trip.steps++;
       if (this.trip.steps === TRAVEL_STEPS) {
@@ -44,9 +46,13 @@ export class Teleporters {
     for (const pad of this.pads) {
       const reach = PAD_HALF_SIZE + HALF_SIZE;
       const touching = Math.abs(player.x - pad.at.x) < reach && Math.abs(player.y - pad.at.y) < reach;
-      if (touching && !pad.touched && enabled && !this.trip) this.trip = { to: pad.partner, steps: 0 };
+      if (touching && !pad.touched && enabled && !this.trip) {
+        this.trip = { to: pad.partner, steps: 0 };
+        departed = true;
+      }
       pad.touched = touching;
     }
+    return departed;
   }
 
   blocks(shot: Point, radius: number): boolean {

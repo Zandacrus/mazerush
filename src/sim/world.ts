@@ -35,6 +35,17 @@ const DIRECTIONS: Record<Facing, Point> = {
 
 export type Status = 'playing' | 'won' | 'lost';
 
+/** Things that happen in a moment and can be heard. */
+export type GameEvent =
+  | 'pickup'
+  | 'drop'
+  | 'spell-drop'
+  | 'shoot'
+  | 'axe'
+  | 'explosion'
+  | 'teleport'
+  | `${MonsterType}-death`;
+
 export interface Item extends Point {
   id: number;
   type: ItemType;
@@ -96,6 +107,7 @@ export class World {
   private readonly teleporters: Teleporters;
   /** Called with the centre of every bomb blast, so it can be drawn. */
   onBlast: (centre: Point) => void = () => {};
+  onEvent: (event: GameEvent) => void = () => {};
   private nextId = 1;
 
   constructor(
@@ -124,7 +136,7 @@ export class World {
     this.time += STEP;
     this.spawnMonsters();
     this.supplyItems();
-    this.teleporters.step(this.player.body, !this.isAnyChasing('raptorbot'));
+    if (this.teleporters.step(this.player.body, !this.isAnyChasing('raptorbot'))) this.onEvent('teleport');
     this.movePlayer();
     for (const monster of this.monsters) monster.step(this.player.body);
     this.separateMonsters();
@@ -133,7 +145,7 @@ export class World {
     this.pickUpItems();
     this.springTraps();
     const killedByBlast = this.burnFuses();
-    this.monsters = this.monsters.filter((monster) => !monster.dead);
+    this.removeDead();
     this.shots = this.shots.filter(({ thrower }) => !thrower?.dead);
     this.changeVision();
 
@@ -141,6 +153,14 @@ export class World {
     // Clearing the level wins even if the player dies in the same moment.
     if (this.factories.length === 0 && this.monsters.length === 0) this.status = 'won';
     else if (killedByBlast || hitByAxe || caught) this.status = 'lost';
+  }
+
+  private removeDead(): void {
+    for (const { dead, type } of this.monsters) {
+      // A rhino is heard when it slips, not when it hits the wall.
+      if (dead && type !== 'rhino') this.onEvent(`${type}-death`);
+    }
+    this.monsters = this.monsters.filter((monster) => !monster.dead);
   }
 
   selectSlot(slot: number): void {
@@ -154,17 +174,22 @@ export class World {
     const shot = item && GUN_SHOTS[item];
     if (shot && this.status === 'playing') {
       this.addShot(shot, body, DIRECTIONS[facing], null);
+      this.onEvent('shoot');
       if (--shots[selected]! <= 0) slots[selected] = null;
       return;
     }
     const type = this.takeSelected();
-    if (type) this.addItem(type, tileOf(this.player.body), true);
+    if (!type) return;
+    this.addItem(type, tileOf(this.player.body), true);
+    this.onEvent(type === 'spell' ? 'spell-drop' : 'drop');
   }
 
   dropSelected(): void {
     const shots = this.player.shots[this.player.selected]!;
     const type = this.takeSelected();
-    if (type) Object.assign(this.addItem(type, tileOf(this.player.body), false), { touched: true, shots });
+    if (!type) return;
+    Object.assign(this.addItem(type, tileOf(this.player.body), false), { touched: true, shots });
+    this.onEvent('drop');
   }
 
   private takeSelected(): ItemType | null {
@@ -279,6 +304,7 @@ export class World {
       // Right behind a wall the axe would break at once, so the goblin waits.
       if (this.isBlocked({ x: x + direction.x * SHOT_OFFSET, y: y + direction.y * SHOT_OFFSET })) continue;
       this.addShot('axe', goblin.body, direction, goblin);
+      this.onEvent('axe');
     }
   }
 
@@ -330,6 +356,7 @@ export class World {
       if (touching && !item.touched && slot >= 0) {
         slots[slot] = item.type;
         this.player.shots[slot] = item.shots;
+        this.onEvent('pickup');
         return false;
       }
       item.touched = touching;
@@ -345,8 +372,10 @@ export class World {
           monster.spec.weapon === item.type && !monster.dead && !monster.slide && touchesItem(monster.body, item),
       );
       if (!victim) return true;
-      if (item.type === 'banana') victim.startSlide();
-      else victim.dead = true;
+      if (item.type === 'banana') {
+        victim.startSlide();
+        this.onEvent('rhino-death');
+      } else victim.dead = true;
       return false;
     });
   }
@@ -364,6 +393,7 @@ export class World {
 
   private explode(blast: Point): boolean {
     this.onBlast({ x: blast.x, y: blast.y });
+    this.onEvent('explosion');
     const isHit = (body: Body) => circleTouchesBox(blast, BLAST_RADIUS, body, HALF_SIZE, HALF_SIZE);
     for (const monster of this.monsters) if (isHit(monster.body)) monster.dead = true;
     this.factories = this.factories.filter((factory) => {

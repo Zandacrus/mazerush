@@ -62,6 +62,10 @@ export class Monster {
     if (Math.abs(this.body.vx) > 0.2) this.facingRight = this.body.vx > 0;
   }
 
+  get seesPlayer(): boolean {
+    return this.chasing && this.stepsSinceSeen === 0;
+  }
+
   startSlide(): void {
     this.slide = this.heading;
     this.chasing = false;
