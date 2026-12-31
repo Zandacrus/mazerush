@@ -23,7 +23,8 @@ Already tested: a script rebuilt full images of all 6 levels (walls, floor, fact
 | Tiles: `LeafyWalls`, `Tile`, `Decor_Tile_A_05/06/09`, `Ground_Tile_02_A` | **Reuse.** These 6 images draw every level. `Tile.png` is a sprite sheet: only its `Tile_44` square is used, on the Level 2 floor |
 | Sounds: the 22 clips the levels use (11.2 MB) | **Reuse**, WAV converted to MP3 |
 | Player idle animation (30 frames, 10 per second) | **Reuse** as one sprite sheet; it plays on the main menu |
-| On-screen text (instructions, buttons, Level 6 ending) | **Reuse**, with typos fixed |
+| On-screen text (buttons, Level 6 ending) | **Reuse**, with typos fixed |
+| Level instructions | **Rewritten** (user request) in `src/data/instructions.ts`: goal and keys, a card for everything new, and tips. The list of weapons for monsters met earlier is built from the level data |
 | Button shake (±1.8°) and grow (1–1.3×) animations, 1 s loops | **Recreate** in code |
 
 ## 3. What not to reuse
