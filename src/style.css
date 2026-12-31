@@ -100,40 +100,122 @@ body {
   font-weight: normal;
 }
 
+#overlay.instructions {
+  gap: calc(10 * var(--u));
+}
+
 #overlay .text {
   box-sizing: border-box;
-  width: calc(720 * var(--u));
-  height: calc(297 * var(--u));
-  padding: calc(4 * var(--u)) calc(16 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  width: calc(740 * var(--u));
+  max-height: calc(345 * var(--u));
+  padding: calc(12 * var(--u)) calc(18 * var(--u));
   overflow-y: auto;
-  background: rgb(50 46 46 / 88%);
+  background: rgb(38 36 36 / 94%);
+  font-size: calc(13 * var(--u));
   text-align: left;
 }
 
-#overlay .figures {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: calc(70 * var(--u));
-  /* Factory pictures reach above the others. */
-  margin-top: calc(24 * var(--u));
-}
-
-#overlay figure {
+#overlay .text p,
+#overlay .text ul {
   margin: 0;
-  text-align: center;
 }
 
-#overlay figure img {
+#overlay .intro {
+  font-size: calc(15.5 * var(--u));
+}
+
+#overlay .text b {
+  color: #ffc21a;
+}
+
+#overlay .controls {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: calc(6 * var(--u)) calc(14 * var(--u));
+}
+
+#overlay .controls div {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+
+#overlay .controls span {
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+
+#overlay kbd {
+  padding: calc(1 * var(--u)) calc(5 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: #e9e9df;
+  color: #222;
+  font: inherit;
+  font-size: calc(12 * var(--u));
+}
+
+#overlay .cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(10 * var(--u)) calc(18 * var(--u));
+}
+
+#overlay .card {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+#overlay .card img {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  padding: calc(6 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: #bcc7a4;
+  object-fit: contain;
+}
+
+/* Factory pictures have wide empty margins above and below. */
+#overlay .card img.factory {
+  padding: calc(3 * var(--u));
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+#overlay .card b {
   display: block;
-  height: calc(56 * var(--u));
-  margin: 0 auto calc(6 * var(--u));
+  font-size: calc(15 * var(--u));
 }
 
-/* Factory pictures have wide empty margins. */
-#overlay figure img[src*='factory-'] {
-  height: calc(150 * var(--u));
-  margin-block: calc(-52 * var(--u)) calc(-40 * var(--u));
+#overlay .weapons,
+#overlay .pair {
+  display: flex;
+  align-items: center;
+  gap: calc(20 * var(--u));
+}
+
+#overlay .pair {
+  gap: calc(5 * var(--u));
+}
+
+#overlay .weapons img {
+  box-sizing: border-box;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  padding: calc(3 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: #bcc7a4;
+  object-fit: contain;
+}
+
+#overlay .text ul {
+  padding-left: calc(16 * var(--u));
 }
 
 #overlay.pause .panel {
