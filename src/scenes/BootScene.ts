@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../config';
 import { LEVELS } from '../data/levels';
+import { SOUNDS } from '../data/sounds';
 import sprites from '../data/sprites.json';
 
 const UI_IMAGES = ['ui-hotbar', 'ui-slot', 'ui-slot-selected'];
 
-/** Loads every picture, then starts the game. */
+/** Loads every picture and sound, then starts the game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -17,6 +18,8 @@ export class BootScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.load.setPath('sprites/');
     for (const name of [...Object.keys(sprites), ...UI_IMAGES]) this.load.image(name, `${name}.webp`);
+    this.load.setPath('audio/');
+    for (const name of SOUNDS) this.load.audio(name, `${name}.mp3`);
   }
 
   create(): void {

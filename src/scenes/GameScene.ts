@@ -9,6 +9,7 @@ import { Counter } from '../ui/Counter';
 import { Darkness } from '../ui/Darkness';
 import { FactoryHints } from '../ui/FactoryHints';
 import { Hotbar } from '../ui/Hotbar';
+import { Sounds } from '../ui/Sounds';
 import { hideOverlay, showEnd, showInstructions, showPause } from '../ui/overlay';
 
 type SpriteName = keyof typeof sprites;
@@ -64,6 +65,7 @@ export class GameScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private hotbar!: Hotbar;
   private darkness!: Darkness;
+  private sounds!: Sounds;
   /** These two appear when the instructions close. */
   private counter?: Counter;
   private hints?: FactoryHints;
@@ -82,7 +84,9 @@ export class GameScene extends Phaser.Scene {
     this.level = LEVELS[level - 1]!;
     this.world = new World(this.level);
     this.phase = 'instructions';
+    this.sounds = new Sounds(this);
     this.world.onBlast = (centre) => this.showBlast(centre);
+    this.world.onEvent = (event) => this.sounds.play(event);
     this.unusedTime = 0;
     this.blastEnd = 0;
     this.pictures = new Map();
@@ -113,19 +117,23 @@ export class GameScene extends Phaser.Scene {
       this.world.step();
       this.unusedTime -= STEP;
     }
+    this.sounds.followChases(this.world.monsters);
     this.followPlayer(seconds);
     this.draw(this.unusedTime / STEP);
     if (this.world.status !== 'playing') {
       this.phase = 'over';
+      this.sounds.stopLoops();
       const result = this.world.status;
       const { id } = this.level;
       const play = (level: number) => () => this.scene.restart({ level });
-      const show = () =>
+      const show = () => {
+        this.sounds.play(result === 'won' ? 'victory' : 'defeat');
         showEnd(result, {
           onAgain: play(id),
           onNext: result === 'won' && id < LEVELS.length ? play(id + 1) : undefined,
           message: result === 'won' && id === LEVELS.length ? FAREWELL : [],
         });
+      };
       // Let the player see a blast that decided the game.
       this.time.delayedCall(Math.max(0, this.blastEnd - performance.now()), show);
     }
@@ -153,12 +161,14 @@ export class GameScene extends Phaser.Scene {
     this.hints ??= new FactoryHints(this, DEPTH.hints);
     this.lastFrame = performance.now();
     this.phase = 'running';
+    this.sounds.resume();
   }
 
   private pause(): void {
     if (this.phase !== 'running') return;
     this.phase = 'paused';
     this.input.keyboard?.resetKeys();
+    this.sounds.pause();
     showPause(() => this.run());
   }
 
@@ -189,6 +199,7 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, pause);
     this.game.events.on(Phaser.Core.Events.HIDDEN, pause);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sounds.stopAll();
       this.game.events.off(Phaser.Core.Events.BLUR, pause);
       this.game.events.off(Phaser.Core.Events.HIDDEN, pause);
     });
