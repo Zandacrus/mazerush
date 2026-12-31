@@ -86,6 +86,10 @@ body {
   background: #40d437;
 }
 
+#overlay button.home {
+  background: #378bd4;
+}
+
 #overlay .message {
   max-width: calc(560 * var(--u));
 }
@@ -218,7 +222,34 @@ body {
   padding-left: calc(16 * var(--u));
 }
 
-#overlay.pause .panel {
+#overlay.menu {
+  align-items: flex-end;
+  background:
+    linear-gradient(rgb(0 0 0 / 50%), rgb(0 0 0 / 50%)),
+    url('/sprites/ui-menu-background.webp') center / cover;
+}
+
+#overlay.menu .panel {
+  box-sizing: border-box;
+  height: calc(374 * var(--u));
+  margin-right: calc(31 * var(--u));
+  padding: calc(20 * var(--u));
+  gap: calc(20 * var(--u));
+}
+
+#overlay .idle-player {
+  width: calc(110 * var(--u));
+  height: calc(110 * var(--u));
+  background: url('/sprites/ui-player-idle.webp') 0 0 / 600% 500%;
+}
+
+#overlay .thanks {
+  margin: 0;
+  color: #cfcfc6;
+  font-size: calc(10.5 * var(--u));
+}
+
+#overlay .panel {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -237,4 +268,9 @@ body {
 
 #overlay.lost h1 {
   color: #f11c1c;
+}
+
+/* The original stacks these two buttons, which leaves room for them to grow. */
+#overlay.lost .buttons {
+  flex-direction: column;
 }

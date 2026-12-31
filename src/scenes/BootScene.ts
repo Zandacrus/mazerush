@@ -6,7 +6,7 @@ import sprites from '../data/sprites.json';
 
 const UI_IMAGES = ['ui-hotbar', 'ui-slot', 'ui-slot-selected'];
 
-/** Loads every picture and sound, then starts the game. */
+/** Loads every picture and sound, then shows the main menu. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -25,6 +25,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     // For testing, ?level=4 in the address starts at that level.
     const wanted = Number(new URLSearchParams(window.location.search).get('level'));
-    this.scene.start('Game', { level: LEVELS.some(({ id }) => id === wanted) ? wanted : 1 });
+    if (LEVELS.some(({ id }) => id === wanted)) this.scene.start('Game', { level: wanted });
+    else this.scene.start('Menu');
   }
 }

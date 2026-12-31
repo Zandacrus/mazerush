@@ -131,6 +131,7 @@ export class GameScene extends Phaser.Scene {
         showEnd(result, {
           onAgain: play(id),
           onNext: result === 'won' && id < LEVELS.length ? play(id + 1) : undefined,
+          onMenu: () => this.openMenu(),
           message: result === 'won' && id === LEVELS.length ? FAREWELL : [],
         });
       };
@@ -169,7 +170,11 @@ export class GameScene extends Phaser.Scene {
     this.phase = 'paused';
     this.input.keyboard?.resetKeys();
     this.sounds.pause();
-    showPause(() => this.run());
+    showPause(() => this.run(), () => this.openMenu());
+  }
+
+  private openMenu(): void {
+    this.scene.start('Menu');
   }
 
   private readControls(): void {

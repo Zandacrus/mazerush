@@ -1,9 +1,9 @@
-import { CONTROLS, INSTRUCTIONS, type Card } from '../data/instructions';
+import { CONTROLS, INSTRUCTIONS, THANKS, type Card } from '../data/instructions';
 import type { LevelData } from '../data/levels';
 import { MONSTERS } from '../data/monsters';
 
 /** The screens on top of the game. They are plain HTML, so text wraps, scrolls and stays sharp. */
-type Screen = 'instructions' | 'pause' | 'won' | 'lost';
+type Screen = 'menu' | 'instructions' | 'pause' | 'won' | 'lost';
 
 const root = document.querySelector<HTMLElement>('#overlay')!;
 
@@ -79,18 +79,33 @@ export function showInstructions(level: LevelData, onStart: () => void): void {
   show('instructions', element('h1', '', title), text, button('Start', 'stone', onStart));
 }
 
-export function showPause(onResume: () => void): void {
-  show('pause', element('div', 'panel', element('h1', '', 'MAZE RUSH'), button('Resume', 'stone', onResume)));
+/** The Exit button of the original is gone, because a website cannot close its own tab. */
+export function showMenu(onPlay: () => void): void {
+  const panel = element(
+    'div',
+    'panel',
+    element('h1', '', 'MAZE RUSH'),
+    element('div', 'idle-player'),
+    button('Play', 'stone', onPlay),
+    element('p', 'thanks', THANKS),
+  );
+  show('menu', panel);
+}
+
+export function showPause(onResume: () => void, onMenu: () => void): void {
+  const buttons = [button('Resume', 'stone', onResume), button('Main Menu', 'stone', onMenu)];
+  show('pause', element('div', 'panel', element('h1', '', 'MAZE RUSH'), ...buttons));
 }
 
 interface EndOptions {
   onAgain: () => void;
   onNext?: () => void;
+  onMenu: () => void;
   message?: string[];
 }
 
-export function showEnd(result: 'won' | 'lost', { onAgain, onNext, message = [] }: EndOptions): void {
-  const buttons = [button('Play Again', 'again', onAgain)];
+export function showEnd(result: 'won' | 'lost', { onAgain, onNext, onMenu, message = [] }: EndOptions): void {
+  const buttons = [button('Play Again', 'again', onAgain), button('Main Menu', 'home', onMenu)];
   if (onNext) buttons.unshift(button('Next Level', 'next', onNext));
   show(
     result,

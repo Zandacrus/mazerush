@@ -166,3 +166,7 @@ export const FAREWELL = [
   'Relax and take a deep breath. However, this end is just the beginning. We are working on more levels where brand new monsters await you.',
   'Till then, Good Bye!',
 ];
+
+/** Shown on the main menu until the borrowed pictures and sounds are replaced. */
+export const THANKS =
+  'Thank you to the artists and sound designers whose work appears in this prototype. Some pictures and sounds belong to their respective owners and will be replaced with original work.';
