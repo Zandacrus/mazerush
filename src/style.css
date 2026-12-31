@@ -62,10 +62,13 @@ body {
   font: inherit;
   font-size: calc(22 * var(--u));
   cursor: pointer;
+  animation: shake 0.5s ease-in-out infinite alternate;
 }
 
 #overlay button:hover {
   filter: brightness(1.15);
+  /* Holds still while someone aims at it. */
+  animation-play-state: paused;
 }
 
 #overlay button:focus-visible {
@@ -237,10 +240,14 @@ body {
   gap: calc(20 * var(--u));
 }
 
+/* 30 pictures in 6 columns and 5 rows, 10 per second. */
 #overlay .idle-player {
   width: calc(110 * var(--u));
   height: calc(110 * var(--u));
   background: url('/sprites/ui-player-idle.webp') 0 0 / 600% 500%;
+  animation:
+    idle-columns 0.6s steps(6) infinite,
+    idle-rows 3s steps(5) infinite;
 }
 
 #overlay .thanks {
@@ -273,4 +280,42 @@ body {
 /* The original stacks these two buttons, which leaves room for them to grow. */
 #overlay.lost .buttons {
   flex-direction: column;
+}
+
+#overlay.lost button,
+#overlay:not(.instructions) h1 {
+  animation: grow 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes shake {
+  from {
+    transform: rotate(-1.8deg);
+  }
+  to {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes grow {
+  to {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes idle-columns {
+  to {
+    background-position-x: 120%;
+  }
+}
+
+@keyframes idle-rows {
+  to {
+    background-position-y: 125%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #overlay * {
+    animation: none !important;
+  }
 }
